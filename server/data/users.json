@@ -1,5 +1,5 @@
 {
-  "nextUserSeq": 3,
+  "nextUserSeq": 4,
   "users": [
     {
       "id": "USR-1",
@@ -16,6 +16,14 @@
       "role": "citizen",
       "passwordHash": "a409a9362affda326b6fd83facf97671:69b95e09904220cd164d64d3f85615972a8d13c9f06b277e37629861048cfc49277ad367513f8379d6e20f2319355b67fb8dc6d92989e909b7a8853c32cca705",
       "createdAt": "2026-12-04T08:56:59.740Z"
+    },
+    {
+      "id": "USR-3",
+      "name": "Nischitha",
+      "email": "nischitha@gmail.com",
+      "role": "citizen",
+      "passwordHash": "7b903d64d125abb9f8a667262eaa4138:dd9ff62a8b0646d7b9673d97133b244b34f500d5f686cf345938953a5f87c4d0203e92b39bc294598d02d790a7281cf2b3b853e17c17ad8a7e6aeb47501b97e7",
+      "createdAt": "2026-12-04T16:07:28.760Z"
     }
   ]
 }

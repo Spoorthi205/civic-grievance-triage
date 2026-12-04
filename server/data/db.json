@@ -1,6 +1,6 @@
 {
-  "nextComplaintSeq": 1005,
-  "nextHotspotSeq": 105,
+  "nextComplaintSeq": 1006,
+  "nextHotspotSeq": 106,
   "virtualClockOffsetHours": 0,
   "lastCheckedAt": "2026-12-04T07:27:50.150Z",
   "complaints": [
@@ -245,8 +245,8 @@
       "department": "BESCOM Power & Lighting Dept",
       "assignedUnit": "Grid Hazard & Streetlight Cell",
       "assignedOfficer": "Asst. Exec. Engineer (Grid Safety)",
-      "urgency": "Low",
-      "urgencyScore": 24,
+      "urgency": "Medium",
+      "urgencyScore": 34,
       "baseScore": 24,
       "slaHours": 168,
       "status": "Triaged",
@@ -255,6 +255,7 @@
       "duplicateOfId": null,
       "escalated": false,
       "triageReasons": [
+        "Hotspot cluster: 2 citizen reports/confirmations within 260m (+10 priority)",
         "Standard electricity & streetlights maintenance issue"
       ],
       "scoreBreakdown": [
@@ -285,6 +286,91 @@
           "at": "2026-12-04T13:46:43.280Z",
           "actor": "Automated Triage",
           "note": "Classified as Electricity & Streetlights (Low: 24/100). Routed to BESCOM Power & Lighting Dept."
+        },
+        {
+          "step": "Confirmed by Citizen (+1 · 2 Total)",
+          "at": "2026-12-04T16:10:07.700Z",
+          "actor": "Nischitha",
+          "note": "Nearby citizen confirmed issue is still active. Priority updated 24 → 34/100."
+        }
+      ]
+    },
+    {
+      "id": "GRV-2026-1005",
+      "submittedByUserId": "USR-3",
+      "submittedByEmail": "nischitha@gmail.com",
+      "citizenName": "Nischitha",
+      "citizenPhone": "1234567890",
+      "title": "demo after changes",
+      "description": "trialllll",
+      "originalLanguage": "en",
+      "wasTranslated": false,
+      "originalTitle": null,
+      "originalDescription": null,
+      "address": "CBIT, SH99, Thoradevandahalli, Mallasandra, Karnataka, 563103",
+      "lat": 13.197046,
+      "lng": 78.152934,
+      "photoUrl": "/uploads/grievance-1796400600700-362254.webp",
+      "voiceUrl": null,
+      "photoCheck": {
+        "verdict": "matched",
+        "confidence": 87,
+        "detectedSubject": "1600x1156 site photo (surface crack/pothole detail, mud/soil tones, clear center subject)",
+        "reason": "Visual profile (87% match: contrast σ=51, edge detail=35%) aligns with Roads & Bridges.",
+        "method": "Visual Signal Check"
+      },
+      "category": "Roads & Bridges",
+      "department": "Mallasandra Municipal Road Infrastructure Dept",
+      "areaJurisdiction": "Mallasandra, Karnataka",
+      "assignedUnit": "Pothole & Structural Repair Squad",
+      "assignedOfficer": "Executive Engineer (Mallasandra Roads)",
+      "seniorOfficer": "Chief Engineer — Urban Infrastructure",
+      "urgency": "Low",
+      "urgencyScore": 30,
+      "baseScore": 30,
+      "slaHours": 168,
+      "status": "Triaged",
+      "hotspotId": "HS-105",
+      "isDuplicate": false,
+      "duplicateOfId": null,
+      "escalated": false,
+      "triageReasons": [
+        "Standard roads & bridges maintenance issue",
+        "Photo matches complaint context"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        },
+        {
+          "label": "Verified photo evidence",
+          "points": 6,
+          "kind": "evidence"
+        }
+      ],
+      "aiSource": "Automated Triage",
+      "createdAt": "2026-12-04T16:10:00.719Z",
+      "slaDeadline": "2026-12-11T16:10:00.719Z",
+      "timeline": [
+        {
+          "step": "Submitted",
+          "at": "2026-12-04T16:10:00.719Z",
+          "actor": "Nischitha",
+          "note": "Complaint filed with location pin, photo evidence."
+        },
+        {
+          "step": "Photo Verified",
+          "at": "2026-12-04T16:10:01.519Z",
+          "actor": "Visual Signal Check",
+          "note": "Visual profile (87% match: contrast σ=51, edge detail=35%) aligns with Roads & Bridges."
+        },
+        {
+          "step": "Triaged & Routed",
+          "at": "2026-12-04T16:10:01.719Z",
+          "actor": "Automated Triage",
+          "note": "Classified as Roads & Bridges (Low: 30/100). Routed to Mallasandra Municipal Road Infrastructure Dept."
         }
       ]
     }
@@ -427,16 +513,17 @@
       "department": "BESCOM Power & Lighting Dept",
       "assignedUnit": "Grid Hazard & Streetlight Cell",
       "assignedOfficer": "Asst. Exec. Engineer (Grid Safety)",
-      "urgency": "Low",
-      "urgencyScore": 24,
+      "urgency": "Medium",
+      "urgencyScore": 34,
       "baseScore": 24,
       "slaHours": 168,
       "status": "Triaged",
-      "reportCount": 1,
+      "reportCount": 2,
       "complaintIds": [
         "GRV-2026-1004"
       ],
       "triageReasons": [
+        "Hotspot cluster: 2 citizen reports/confirmations within 260m (+10 priority)",
         "Standard electricity & streetlights maintenance issue"
       ],
       "scoreBreakdown": [
@@ -444,6 +531,11 @@
           "label": "Base civic triage score",
           "points": 24,
           "kind": "base"
+        },
+        {
+          "label": "Hotspot cluster (2 reports/confirmations)",
+          "points": 10,
+          "kind": "cluster"
         }
       ],
       "escalated": false,
@@ -452,10 +544,85 @@
       "escalationReason": null,
       "createdAt": "2026-12-04T13:46:42.280Z",
       "slaDeadline": "2026-12-11T13:46:42.280Z",
-      "updatedAt": "2026-12-04T13:46:42.280Z"
+      "updatedAt": "2026-12-04T16:10:07.700Z",
+      "confirmedByUserIds": [
+        "USR-3"
+      ]
+    },
+    {
+      "id": "HS-105",
+      "title": "demo after changes",
+      "summary": "trialllll",
+      "address": "CBIT, SH99, Thoradevandahalli, Mallasandra, Karnataka, 563103",
+      "lat": 13.197046,
+      "lng": 78.152934,
+      "category": "Roads & Bridges",
+      "department": "Mallasandra Municipal Road Infrastructure Dept",
+      "areaJurisdiction": "Mallasandra, Karnataka",
+      "assignedUnit": "Pothole & Structural Repair Squad",
+      "assignedOfficer": "Executive Engineer (Mallasandra Roads)",
+      "seniorOfficer": "Chief Engineer — Urban Infrastructure",
+      "urgency": "Low",
+      "urgencyScore": 30,
+      "baseScore": 30,
+      "slaHours": 168,
+      "status": "Triaged",
+      "reportCount": 1,
+      "complaintIds": [
+        "GRV-2026-1005"
+      ],
+      "triageReasons": [
+        "Standard roads & bridges maintenance issue",
+        "Photo matches complaint context"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        },
+        {
+          "label": "Verified photo evidence",
+          "points": 6,
+          "kind": "evidence"
+        }
+      ],
+      "escalated": false,
+      "escalatedAt": null,
+      "escalatedTo": null,
+      "escalationReason": null,
+      "createdAt": "2026-12-04T16:10:00.719Z",
+      "slaDeadline": "2026-12-11T16:10:00.719Z",
+      "updatedAt": "2026-12-04T16:10:00.719Z"
     }
   ],
   "notifications": [
+    {
+      "id": "NTF-3",
+      "userId": "USR-2",
+      "email": "apeksha@gmail.com",
+      "complaintId": "GRV-2026-1004",
+      "hotspotId": "HS-104",
+      "type": "confirmed",
+      "title": "Hotspot Confirmed (+1): HS-104",
+      "message": "Another resident confirmed this issue (2 total reports, priority 34/100).",
+      "read": false,
+      "channel": "in-app",
+      "createdAt": "2026-12-04T16:10:07.700Z"
+    },
+    {
+      "id": "NTF-2",
+      "userId": "USR-3",
+      "email": "nischitha@gmail.com",
+      "complaintId": "GRV-2026-1005",
+      "hotspotId": "HS-105",
+      "type": "routed",
+      "title": "Grievance Routed: GRV-2026-1005",
+      "message": "Assigned to Mallasandra Municipal Road Infrastructure Dept at Low priority (30/100).",
+      "read": false,
+      "channel": "in-app",
+      "createdAt": "2026-12-04T16:10:00.719Z"
+    },
     {
       "id": "NTF-1",
       "userId": "USR-2",
@@ -470,5 +637,5 @@
       "createdAt": "2026-12-04T13:46:42.280Z"
     }
   ],
-  "nextNotificationSeq": 2
+  "nextNotificationSeq": 4
 }

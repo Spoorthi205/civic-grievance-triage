@@ -325,8 +325,14 @@ export function analyzeImageMetrics(file) {
         const total = w * h;
         const lumas = new Float32Array(total);
         let lumaSum = 0;
+        let satSum = 0;
         let greenCount = 0;
         let blueCount = 0;
+        let grayAsphaltCount = 0;
+        let warmHazardCount = 0;
+        let whiteCount = 0;
+        let darkShadowCount = 0;
+        let brightGlowCount = 0;
 
         for (let i = 0; i < total; i++) {
           const r = data[i * 4];
@@ -335,25 +341,52 @@ export function analyzeImageMetrics(file) {
           const y = 0.299 * r + 0.587 * g + 0.114 * b;
           lumas[i] = y;
           lumaSum += y;
-          if (g > r + 15 && g > b + 10) greenCount++;
-          if (b > r + 12 && b >= g) blueCount++;
+
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const chroma = maxC - minC;
+          satSum += maxC > 0 ? chroma / maxC : 0;
+
+          if (g > r + 12 && g > b + 8) greenCount++;
+          if (b > r + 10 && b >= g - 4) blueCount++;
+          if (chroma < 26 && y >= 32 && y <= 170) grayAsphaltCount++;
+          if (r > b + 16 && g >= b + 4 && r >= g - 10) warmHazardCount++;
+          if (r > 234 && g > 234 && b > 234) whiteCount++;
+          if (y < 52) darkShadowCount++;
+          if (y > 215) brightGlowCount++;
         }
 
         const avgLuma = lumaSum / total;
         let varSum = 0;
         let edges = 0;
+        let centerEdges = 0;
+        let centerCount = 0;
+        const x0 = Math.floor(w * 0.25);
+        const x1 = Math.ceil(w * 0.75);
+        const y0 = Math.floor(h * 0.25);
+        const y1 = Math.ceil(h * 0.75);
+
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
             const idx = y * w + x;
             const diff = lumas[idx] - avgLuma;
             varSum += diff * diff;
-            if (x + 1 < w && Math.abs(lumas[idx] - lumas[idx + 1]) > 18) edges++;
-            if (y + 1 < h && Math.abs(lumas[idx] - lumas[idx + w]) > 18) edges++;
+            const inCenter = x >= x0 && x < x1 && y >= y0 && y < y1;
+            if (inCenter) centerCount++;
+            if (x + 1 < w && Math.abs(lumas[idx] - lumas[idx + 1]) > 18) {
+              edges++;
+              if (inCenter) centerEdges++;
+            }
+            if (y + 1 < h && Math.abs(lumas[idx] - lumas[idx + w]) > 18) {
+              edges++;
+              if (inCenter) centerEdges++;
+            }
           }
         }
 
         const lumaStdDev = Math.sqrt(varSum / total);
         const edgeDensity = edges / (total * 2);
+        const centerEdgeDensity = centerCount > 0 ? centerEdges / (centerCount * 2) : edgeDensity;
 
         URL.revokeObjectURL(url);
         resolve({
@@ -362,8 +395,15 @@ export function analyzeImageMetrics(file) {
           avgLuma: Number(avgLuma.toFixed(1)),
           lumaStdDev: Number(lumaStdDev.toFixed(1)),
           edgeDensity: Number(edgeDensity.toFixed(4)),
+          centerEdgeDensity: Number(centerEdgeDensity.toFixed(4)),
+          saturationAvg: Number((satSum / total).toFixed(3)),
           greenRatio: Number((greenCount / total).toFixed(3)),
           blueRatio: Number((blueCount / total).toFixed(3)),
+          grayAsphaltRatio: Number((grayAsphaltCount / total).toFixed(3)),
+          warmHazardRatio: Number((warmHazardCount / total).toFixed(3)),
+          whiteRatio: Number((whiteCount / total).toFixed(3)),
+          darkShadowRatio: Number((darkShadowCount / total).toFixed(3)),
+          brightGlowRatio: Number((brightGlowCount / total).toFixed(3)),
         });
       } catch {
         URL.revokeObjectURL(url);
@@ -429,6 +469,22 @@ export async function fetchIpLocation() {
   }
 }
 
+export async function fetchAreaDepartments({ address = '', locationMeta = null } = {}) {
+  try {
+    const params = new URLSearchParams();
+    if (address) params.set('address', address);
+    if (locationMeta?.city) params.set('city', locationMeta.city);
+    if (locationMeta?.district) params.set('district', locationMeta.district);
+    if (locationMeta?.state) params.set('state', locationMeta.state);
+    if (locationMeta?.locality) params.set('locality', locationMeta.locality);
+    const res = await fetch(`/api/departments?${params.toString()}`);
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function reverseGeocode(lat, lng) {
   try {
     const res = await fetch(
@@ -440,13 +496,14 @@ export async function reverseGeocode(lat, lng) {
       address: data.address || null,
       street: data.street || null,
       nearbyStreets: Array.isArray(data.nearbyStreets) ? data.nearbyStreets : [],
+      locationMeta: data.locationMeta || null,
     };
   } catch {
     return null;
   }
 }
 
-export async function searchLocation(query, nearLat = null, nearLng = null) {
+export async function searchLocation(query, nearLat = null, nearLng = null, nearCity = '') {
   const q = String(query || '').trim();
   if (!q) return [];
   try {
@@ -454,6 +511,9 @@ export async function searchLocation(query, nearLat = null, nearLng = null) {
     if (typeof nearLat === 'number' && typeof nearLng === 'number') {
       params.set('lat', String(nearLat));
       params.set('lng', String(nearLng));
+    }
+    if (nearCity) {
+      params.set('city', String(nearCity));
     }
     const res = await fetch(`/api/geocode/search?${params.toString()}`);
     if (!res.ok) return [];

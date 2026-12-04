@@ -4,6 +4,7 @@ import {
   Camera,
   CheckCircle2,
   Compass,
+  FolderOpen,
   GitMerge,
   ImageOff,
   Languages,
@@ -11,12 +12,14 @@ import {
   MapPin,
   Mic,
   MicOff,
+  RefreshCw,
   Search,
   Send,
   ShieldAlert,
   ShieldCheck,
   ThumbsUp,
   Upload,
+  Video,
   X,
 } from 'lucide-react';
 import LeafletMap from './LeafletMap';
@@ -26,6 +29,7 @@ import {
   blobToWav,
   checkPhotoMatch,
   confirmHotspot,
+  fetchAreaDepartments,
   fetchNearbyPublicHotspots,
   getConfirmedHotspots,
   markHotspotConfirmed,
@@ -65,6 +69,8 @@ export default function CitizenSubmitView({
   const [manualPin, setManualPin] = useState(false);
   const [resolvingAddress, setResolvingAddress] = useState(false);
   const [nearbyStreets, setNearbyStreets] = useState([]);
+  const [locationMeta, setLocationMeta] = useState(null);
+  const [areaDepartments, setAreaDepartments] = useState(null);
   const [locationQuery, setLocationQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [searchingLoc, setSearchingLoc] = useState(false);
@@ -98,6 +104,14 @@ export default function CitizenSubmitView({
   const [photoCheckState, setPhotoCheckState] = useState(null); // { photoCheck, predictedCategory }
   const [checkingPhoto, setCheckingPhoto] = useState(false);
 
+  // Live camera capture state
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState('environment');
+  const [cameraError, setCameraError] = useState('');
+  const [cameraReady, setCameraReady] = useState(false);
+  const videoRef = useRef(null);
+  const cameraStreamRef = useRef(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -129,6 +143,7 @@ export default function CitizenSubmitView({
           if (geo?.address) {
             setForm((f) => ({ ...f, address: geo.address }));
             setNearbyStreets(geo.nearbyStreets || []);
+            if (geo.locationMeta) setLocationMeta(geo.locationMeta);
           } else {
             setForm((f) => ({
               ...f,
@@ -140,23 +155,36 @@ export default function CitizenSubmitView({
     }
   }, [liveGps, manualPin, gpsRefreshTick]);
 
-  // Debounced live street/address autocomplete biased near live GPS
+  // Keep department directory synchronized with active location/jurisdiction
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      const res = await fetchAreaDepartments({
+        address: form.address,
+        locationMeta: locationMeta || (liveGps?.city ? { city: liveGps.city } : null),
+      });
+      if (res?.departments) setAreaDepartments(res);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [form.address, locationMeta, liveGps?.city]);
+
+  // Debounced live street/address autocomplete biased near live GPS or current city
   useEffect(() => {
     const q = locationQuery.trim();
-    if (q.length < 3) {
+    if (q.length < 2) {
       setSearchResults([]);
       setSearchAttempted(false);
       return;
     }
+    const nearCity = locationMeta?.city || liveGps?.city || '';
     const timer = setTimeout(async () => {
       setSearchingLoc(true);
-      const items = await searchLocation(q, liveGps?.lat ?? null, liveGps?.lng ?? null);
+      const items = await searchLocation(q, liveGps?.lat ?? null, liveGps?.lng ?? null, nearCity);
       setSearchResults(items);
       setSearchAttempted(true);
       setSearchingLoc(false);
-    }, 350);
+    }, 320);
     return () => clearTimeout(timer);
-  }, [locationQuery, liveGps?.lat, liveGps?.lng]);
+  }, [locationQuery, liveGps?.lat, liveGps?.lng, liveGps?.city, locationMeta?.city]);
 
   // Auto-translate Kannada / Hindi text to English automatically while typing or after speaking
   useEffect(() => {
@@ -219,7 +247,7 @@ export default function CitizenSubmitView({
     }
   };
 
-  // Cleanup speech recognition & microphone on unmount
+  // Cleanup speech recognition, microphone & live camera on unmount
   useEffect(() => {
     return () => {
       try {
@@ -231,6 +259,7 @@ export default function CitizenSubmitView({
         }
       } catch {}
       mediaStreamRef.current?.getTracks?.().forEach((t) => t.stop());
+      cameraStreamRef.current?.getTracks?.().forEach((t) => t.stop());
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, []);
@@ -475,8 +504,7 @@ export default function CitizenSubmitView({
     }
   };
 
-  const handlePhotoChange = async (e) => {
-    const file = e.target.files?.[0];
+  const applySelectedPhotoFile = async (file) => {
     if (!file) return;
     if (photoPreview) URL.revokeObjectURL(photoPreview);
     setPhotoFile(file);
@@ -486,6 +514,96 @@ export default function CitizenSubmitView({
     setPhotoMetrics(metrics);
     await runPhotoVerification(file, metrics);
   };
+
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await applySelectedPhotoFile(file);
+  };
+
+  const stopLiveCamera = () => {
+    cameraStreamRef.current?.getTracks?.().forEach((t) => t.stop());
+    cameraStreamRef.current = null;
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraReady(false);
+    setCameraOpen(false);
+  };
+
+  const startLiveCamera = async (facing = cameraFacing) => {
+    setCameraError('');
+    setCameraReady(false);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Live camera access is unavailable in this browser. Please upload from files.');
+      return;
+    }
+    cameraStreamRef.current?.getTracks?.().forEach((t) => t.stop());
+    cameraStreamRef.current = null;
+
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+    } catch {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch (err2) {
+        const msg =
+          err2?.name === 'NotAllowedError'
+            ? 'Camera permission denied — allow camera access in your browser address bar, or upload from files.'
+            : err2?.name === 'NotFoundError'
+            ? 'No camera device found on this system — please upload an image from files.'
+            : `Could not start live camera (${err2?.message || 'device busy'}).`;
+        setCameraError(msg);
+        setCameraOpen(false);
+        return;
+      }
+    }
+
+    cameraStreamRef.current = stream;
+    setCameraFacing(facing);
+    setCameraOpen(true);
+    setTimeout(() => {
+      if (videoRef.current && cameraStreamRef.current) {
+        videoRef.current.srcObject = cameraStreamRef.current;
+        videoRef.current.play?.().catch(() => {});
+      }
+    }, 50);
+  };
+
+  const captureLivePhoto = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `live-camera-${Date.now()}.jpg`, {
+          type: 'image/jpeg',
+        });
+        stopLiveCamera();
+        await applySelectedPhotoFile(file);
+      },
+      'image/jpeg',
+      0.92
+    );
+  };
+
+  // Re-evaluate attached photo whenever the citizen updates issue summary/details
+  useEffect(() => {
+    if (!photoFile || !photoMetrics) return;
+    const timer = setTimeout(() => {
+      runPhotoVerification(photoFile, photoMetrics);
+    }, 550);
+    return () => clearTimeout(timer);
+  }, [form.title, form.description]);
 
   const clearPhoto = () => {
     setPhotoFile(null);
@@ -513,6 +631,7 @@ export default function CitizenSubmitView({
       address: geo?.address || `Pinned (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
     }));
     setNearbyStreets(geo?.nearbyStreets || []);
+    if (geo?.locationMeta) setLocationMeta(geo.locationMeta);
     setResolvingAddress(false);
   };
 
@@ -520,10 +639,12 @@ export default function CitizenSubmitView({
     e?.preventDefault?.();
     if (!locationQuery.trim()) return;
     setSearchingLoc(true);
+    const nearCity = locationMeta?.city || liveGps?.city || '';
     const items = await searchLocation(
       locationQuery,
       liveGps?.lat ?? null,
-      liveGps?.lng ?? null
+      liveGps?.lng ?? null,
+      nearCity
     );
     setSearchResults(items);
     setSearchAttempted(true);
@@ -538,6 +659,7 @@ export default function CitizenSubmitView({
       lng: Number(item.lng.toFixed(6)),
       address: item.label,
     }));
+    if (item.meta) setLocationMeta(item.meta);
     setSearchResults([]);
     setSearchAttempted(false);
     setLocationQuery('');
@@ -564,6 +686,9 @@ export default function CitizenSubmitView({
       fd.append('description', form.description.trim());
       fd.append('language', language);
       fd.append('address', form.address.trim());
+      if (locationMeta) {
+        fd.append('locationMeta', JSON.stringify(locationMeta));
+      }
       fd.append('lat', String(form.lat));
       fd.append('lng', String(form.lng));
       if (photoFile) {
@@ -921,21 +1046,89 @@ export default function CitizenSubmitView({
               )}
             </div>
             {!photoPreview ? (
-              <label className="mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40">
-                <Camera className="h-6 w-6 text-slate-400" />
-                <span className="mt-1.5 text-sm font-medium text-slate-700">
-                  Attach photo from camera or device
-                </span>
-                <span className="text-xs text-slate-400">
-                  PNG, JPG, WEBP up to 8MB · Checked for relevance
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoChange}
-                  className="hidden"
-                />
-              </label>
+              <div className="mt-1.5 space-y-2.5">
+                {cameraOpen ? (
+                  <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-900">
+                    <div className="relative">
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        onLoadedMetadata={() => setCameraReady(true)}
+                        className="h-60 w-full object-cover bg-slate-950"
+                      />
+                      {!cameraReady && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-slate-950/70 text-xs text-white">
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Starting camera...
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-3 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => startLiveCamera(cameraFacing === 'environment' ? 'user' : 'environment')}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Switch Camera
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={stopLiveCamera}
+                          className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!cameraReady}
+                          onClick={captureLivePhoto}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+                        >
+                          <Camera className="h-3.5 w-3.5" />
+                          Capture Photo
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-4 space-y-3">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => startLiveCamera('environment')}
+                        className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/50 transition cursor-pointer"
+                      >
+                        <Video className="h-4 w-4 text-indigo-600" />
+                        Take Live Photo (Camera)
+                      </button>
+                      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/50 transition">
+                        <FolderOpen className="h-4 w-4 text-slate-600" />
+                        <span>Upload from Device Files</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handlePhotoChange}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    <p className="text-center text-[11px] text-slate-500">
+                      PNG, JPG, WEBP up to 8MB · Checked automatically for photo-to-issue relevance
+                    </p>
+                  </div>
+                )}
+
+                {cameraError && (
+                  <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    <span>{cameraError}</span>
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="mt-1.5 space-y-2">
                 <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
@@ -980,12 +1173,12 @@ export default function CitizenSubmitView({
                     <div>
                       <p className="font-semibold">
                         {verdict === 'mismatch'
-                          ? `Photo Mismatch Warning (${photoCheckState.predictedCategory})`
+                          ? `Photo Relevance Check: Mismatch Warning (${photoCheckState.predictedCategory})`
                           : verdict === 'uncertain'
-                          ? `Photo Flagged for Review (${photoCheckState.predictedCategory})`
-                          : `Photo Verified for ${photoCheckState.predictedCategory}`}
+                          ? `Photo Relevance Check: Flagged for Review (${photoCheckState.predictedCategory})`
+                          : `Photo Relevance Check: Verified for ${photoCheckState.predictedCategory}`}
                         {' · '}
-                        {photoCheckState.photoCheck.confidence}% confidence
+                        {photoCheckState.photoCheck.confidence}% match confidence
                       </p>
                       <p className="mt-0.5 opacity-90">
                         {photoCheckState.photoCheck.detectedSubject} — {photoCheckState.photoCheck.reason}
@@ -1409,34 +1602,34 @@ export default function CitizenSubmitView({
               </div>
 
               <div className="border-t border-slate-100 pt-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Municipal Departments Covered
-                </h4>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Municipal Departments Covered
+                  </h4>
+                  {areaDepartments?.jurisdiction && (
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                      {areaDepartments.jurisdiction}
+                    </span>
+                  )}
+                </div>
                 <ul className="mt-2.5 space-y-1.5 text-xs text-slate-700">
-                  <li className="flex justify-between">
-                    <span>Water &amp; Sewage</span>
-                    <span className="text-slate-400">BWSSB Drainage</span>
-                  </li>
-                  <li className="flex justify-between">
-                    <span>Electricity &amp; Streetlights</span>
-                    <span className="text-slate-400">Power &amp; Grid</span>
-                  </li>
-                  <li className="flex justify-between">
-                    <span>Roads &amp; Bridges</span>
-                    <span className="text-slate-400">Civil Infrastructure</span>
-                  </li>
-                  <li className="flex justify-between">
-                    <span>Solid Waste &amp; Sanitation</span>
-                    <span className="text-slate-400">Sanitation Cell</span>
-                  </li>
-                  <li className="flex justify-between">
-                    <span>Public Safety &amp; Traffic</span>
-                    <span className="text-slate-400">Civic Safety Unit</span>
-                  </li>
-                  <li className="flex justify-between">
-                    <span>Parks &amp; Environment</span>
-                    <span className="text-slate-400">Urban Forestry</span>
-                  </li>
+                  {Object.entries(
+                    areaDepartments?.departments || {
+                      'Water & Sewage': { department: 'Water Supply & Drainage Dept' },
+                      'Electricity & Streetlights': { department: 'Electricity & Streetlight Dept' },
+                      'Roads & Bridges': { department: 'Municipal Road Infrastructure Dept' },
+                      'Solid Waste & Sanitation': { department: 'Solid Waste Management Cell' },
+                      'Public Safety & Traffic': { department: 'Traffic & Civic Safety Unit' },
+                      'Parks & Environment': { department: 'Urban Forestry & Parks Dept' },
+                    }
+                  ).map(([cat, info]) => (
+                    <li key={cat} className="flex items-center justify-between gap-2">
+                      <span className="shrink-0">{cat}</span>
+                      <span className="truncate text-right text-[11px] text-slate-500">
+                        {info.department}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>

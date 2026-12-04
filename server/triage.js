@@ -3,21 +3,21 @@ import { notifyComplaintRecipients } from './notifications.js';
 
 export const DEPARTMENTS = {
   'Water & Sewage': {
-    department: 'BWSSB Water & Drainage Dept',
+    department: 'Water Supply & Drainage Dept',
     unit: 'Rapid Leak & Flood Response Unit',
     officer: 'Exec. Engineer (Water Mains)',
     seniorOfficer: 'Chief Engineer — Water & Sanitation',
     color: '#0284c7',
   },
   'Electricity & Streetlights': {
-    department: 'BESCOM Power & Lighting Dept',
+    department: 'Electricity & Streetlight Dept',
     unit: 'Grid Hazard & Streetlight Cell',
     officer: 'Asst. Exec. Engineer (Grid Safety)',
     seniorOfficer: 'Chief Electrical Inspector',
     color: '#d97706',
   },
   'Roads & Bridges': {
-    department: 'BBMP Road Infrastructure Dept',
+    department: 'Municipal Road Infrastructure Dept',
     unit: 'Pothole & Structural Repair Squad',
     officer: 'Executive Engineer (Roads)',
     seniorOfficer: 'Chief Engineer — Urban Infrastructure',
@@ -38,13 +38,284 @@ export const DEPARTMENTS = {
     color: '#dc2626',
   },
   'Parks & Environment': {
-    department: 'Urban Forestry & Lakes Dept',
+    department: 'Urban Forestry & Parks Dept',
     unit: 'Tree & Green Zone Maintenance',
     officer: 'Deputy Range Forest Officer',
     seniorOfficer: 'Chief Conservator (Urban)',
     color: '#16a34a',
   },
 };
+
+const CITY_DEPARTMENTS = [
+  {
+    key: 'bengaluru',
+    label: 'Bengaluru, Karnataka',
+    patterns: [
+      'bengaluru', 'bangalore', 'bbmp', 'yelahanka', 'whitefield', 'koramangala',
+      'indiranagar', 'jayanagar', 'malleshwaram', 'malleswaram', 'electronic city',
+      'marathahalli', 'hsr layout', 'btm layout', 'rajajinagar', 'banashankari',
+      'basavanagudi', 'hebbal', 'kengeri', 'mahadevapura', 'bommanahalli',
+      'dasarahalli', 'rajarajeshwari nagar', 'kr puram', 'vidyaranyapura',
+    ],
+    overrides: {
+      'Water & Sewage': 'BWSSB Water & Drainage Dept',
+      'Electricity & Streetlights': 'BESCOM Power & Lighting Dept',
+      'Roads & Bridges': 'BBMP Road Infrastructure Dept',
+      'Solid Waste & Sanitation': 'BBMP Solid Waste Management Cell',
+      'Public Safety & Traffic': 'Bengaluru Traffic & Civic Safety Unit',
+      'Parks & Environment': 'BBMP Urban Forestry & Lakes Dept',
+    },
+  },
+  {
+    key: 'mysuru',
+    label: 'Mysuru, Karnataka',
+    patterns: ['mysuru', 'mysore'],
+    overrides: {
+      'Water & Sewage': 'Vani Vilas Water Works (MCC Mysuru)',
+      'Electricity & Streetlights': 'CESC Mysuru Power & Lighting Dept',
+      'Roads & Bridges': 'MCC Mysuru Road Infrastructure Dept',
+      'Solid Waste & Sanitation': 'MCC Mysuru Solid Waste & Sanitation Cell',
+      'Public Safety & Traffic': 'Mysuru Traffic & Civic Safety Unit',
+      'Parks & Environment': 'MCC Mysuru Parks & Lakes Dept',
+    },
+  },
+  {
+    key: 'mangaluru',
+    label: 'Mangaluru, Karnataka',
+    patterns: ['mangaluru', 'mangalore', 'dakshina kannada'],
+    overrides: {
+      'Water & Sewage': 'MCC Mangaluru Water & Drainage Dept',
+      'Electricity & Streetlights': 'MESCOM Power & Lighting Dept',
+      'Roads & Bridges': 'MCC Mangaluru Road Infrastructure Dept',
+      'Solid Waste & Sanitation': 'MCC Mangaluru Solid Waste Cell',
+      'Public Safety & Traffic': 'Mangaluru Traffic & Civic Safety Unit',
+      'Parks & Environment': 'MCC Mangaluru Parks & Environment Dept',
+    },
+  },
+  {
+    key: 'hubballi-dharwad',
+    label: 'Hubballi-Dharwad, Karnataka',
+    patterns: ['hubballi', 'hubli', 'dharwad'],
+    overrides: {
+      'Water & Sewage': 'HDMC Water & Drainage Dept',
+      'Electricity & Streetlights': 'HESCOM Power & Lighting Dept',
+      'Roads & Bridges': 'HDMC Road Infrastructure Dept',
+      'Solid Waste & Sanitation': 'HDMC Solid Waste Management Cell',
+      'Public Safety & Traffic': 'Hubballi-Dharwad Traffic & Civic Safety',
+      'Parks & Environment': 'HDMC Urban Forestry & Parks Dept',
+    },
+  },
+  {
+    key: 'mumbai',
+    label: 'Mumbai, Maharashtra',
+    patterns: ['mumbai', 'bombay', 'bandra', 'andheri', 'dadar', 'borivali', 'thane', 'navi mumbai'],
+    overrides: {
+      'Water & Sewage': 'BMC Hydraulic & Sewerage Dept',
+      'Electricity & Streetlights': 'BEST / Adani Power & Lighting Dept',
+      'Roads & Bridges': 'BMC Roads & Bridges Dept',
+      'Solid Waste & Sanitation': 'BMC Solid Waste Management Dept',
+      'Public Safety & Traffic': 'Mumbai Traffic & Civic Safety Unit',
+      'Parks & Environment': 'BMC Gardens & Tree Authority',
+    },
+  },
+  {
+    key: 'delhi',
+    label: 'Delhi NCR',
+    patterns: ['new delhi', 'delhi', 'dwarka', 'rohini', 'karol bagh', 'connaught place'],
+    overrides: {
+      'Water & Sewage': 'Delhi Jal Board (DJB) Water & Drainage',
+      'Electricity & Streetlights': 'BSES / Tata Power Streetlight Dept',
+      'Roads & Bridges': 'MCD / PWD Road Infrastructure Dept',
+      'Solid Waste & Sanitation': 'MCD Solid Waste & Sanitation Cell',
+      'Public Safety & Traffic': 'Delhi Traffic & Civic Safety Unit',
+      'Parks & Environment': 'MCD Horticulture & Parks Dept',
+    },
+  },
+  {
+    key: 'chennai',
+    label: 'Chennai, Tamil Nadu',
+    patterns: ['chennai', 'madras', 'adyar', 'anna nagar', 't nagar', 'velachery'],
+    overrides: {
+      'Water & Sewage': 'CMWSSB Metro Water & Drainage',
+      'Electricity & Streetlights': 'TANGEDCO Power & Streetlight Dept',
+      'Roads & Bridges': 'Greater Chennai Corp (GCC) Roads Dept',
+      'Solid Waste & Sanitation': 'GCC Solid Waste Management Cell',
+      'Public Safety & Traffic': 'Chennai Traffic & Civic Safety Unit',
+      'Parks & Environment': 'GCC Parks & Urban Forestry Dept',
+    },
+  },
+  {
+    key: 'hyderabad',
+    label: 'Hyderabad, Telangana',
+    patterns: ['hyderabad', 'secunderabad', 'gachibowli', 'madhapur', 'banjara hills'],
+    overrides: {
+      'Water & Sewage': 'HMWSSB Water & Sewerage Dept',
+      'Electricity & Streetlights': 'TGSPDCL Power & Streetlight Dept',
+      'Roads & Bridges': 'GHMC Road Infrastructure Dept',
+      'Solid Waste & Sanitation': 'GHMC Solid Waste & Sanitation Cell',
+      'Public Safety & Traffic': 'Hyderabad Traffic & Civic Safety Unit',
+      'Parks & Environment': 'GHMC Urban Biodiversity & Parks Dept',
+    },
+  },
+  {
+    key: 'pune',
+    label: 'Pune, Maharashtra',
+    patterns: ['pune', 'pcmc', 'pimpri', 'kothrud', 'hinjewadi', 'shivajinagar'],
+    overrides: {
+      'Water & Sewage': 'PMC Water Supply & Drainage Dept',
+      'Electricity & Streetlights': 'MSEDCL Mahavitaran Streetlight Dept',
+      'Roads & Bridges': 'PMC Road & Bridges Dept',
+      'Solid Waste & Sanitation': 'PMC Solid Waste Management Cell',
+      'Public Safety & Traffic': 'Pune Traffic & Civic Safety Unit',
+      'Parks & Environment': 'PMC Garden & Tree Authority',
+    },
+  },
+  {
+    key: 'kolkata',
+    label: 'Kolkata, West Bengal',
+    patterns: ['kolkata', 'calcutta', 'salt lake', 'howrah'],
+    overrides: {
+      'Water & Sewage': 'KMC Water Supply & Sewerage Dept',
+      'Electricity & Streetlights': 'CESC / WBSEDCL Power & Lighting',
+      'Roads & Bridges': 'KMC Roads & Engineering Dept',
+      'Solid Waste & Sanitation': 'KMC Solid Waste Management Cell',
+      'Public Safety & Traffic': 'Kolkata Traffic & Civic Safety Unit',
+      'Parks & Environment': 'KMC Parks & Squares Dept',
+    },
+  },
+];
+
+function detectKarnatakaPowerBoard(areaText) {
+  if (/mangaluru|mangalore|udupi|chikkamagaluru|chikmagalur|shivamogga|shimoga|dakshina kannada/.test(areaText)) {
+    return 'MESCOM Power & Lighting Dept';
+  }
+  if (/mysuru|mysore|mandya|hassan|kodagu|coorg|chamarajanagar/.test(areaText)) {
+    return 'CESC Mysuru Power & Lighting Dept';
+  }
+  if (/hubballi|hubli|dharwad|belagavi|belgaum|vijayapura|bijapur|bagalkot|gadag|haveri|uttara kannada|karwar/.test(areaText)) {
+    return 'HESCOM Power & Lighting Dept';
+  }
+  if (/kalaburagi|gulbarga|bidar|raichur|ballari|bellary|koppal|yadgir|vijayanagara/.test(areaText)) {
+    return 'GESCOM Power & Lighting Dept';
+  }
+  if (/chikkaballapur|chikkaballapura|kolar|tumakuru|tumkur|ramanagara|chitradurga|davangere|bengaluru rural|bangalore rural|devanahalli|doddaballapur|nelamangala|hoskote/.test(areaText)) {
+    return 'BESCOM Power & Lighting Dept';
+  }
+  return null;
+}
+
+function inferCityFromAddressString(address) {
+  const parts = String(address || '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .filter((p) => !/^\d{5,6}$/.test(p) && !/^coordinates\s*\(/i.test(p) && !/^india$/i.test(p));
+  if (parts.length === 0) return '';
+  // Typical format: "Street, Locality, City, State, Postal" -> take city before state or last non-state token
+  const stateNames = /^(karnataka|maharashtra|tamil nadu|telangana|kerala|andhra pradesh|delhi|west bengal|gujarat|rajasthan|uttar pradesh|madhya pradesh|bihar|punjab|haryana|odisha|assam|goa)$/i;
+  const nonState = parts.filter((p) => !stateNames.test(p));
+  if (nonState.length >= 2) {
+    return nonState[nonState.length - 1];
+  }
+  return nonState[0] || parts[0];
+}
+
+export function resolveAreaDepartments({ address = '', locationMeta = null } = {}) {
+  const metaParts = [
+    locationMeta?.city,
+    locationMeta?.town,
+    locationMeta?.village,
+    locationMeta?.district,
+    locationMeta?.county,
+    locationMeta?.locality,
+    locationMeta?.state,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const combinedArea = `${address || ''} ${metaParts}`.toLowerCase();
+
+  // Check exact known city/metro profiles first (boundary-safe check)
+  for (const profile of CITY_DEPARTMENTS) {
+    if (profile.patterns.some((pat) => combinedArea.includes(pat))) {
+      // Important: "Bengaluru Rural" towns like Devanahalli or Hoskote should NOT claim BBMP if outside BBMP
+      if (profile.key === 'bengaluru' && /bengaluru rural|bangalore rural|chikkaballapur|kolar|ramanagara|tumakuru/.test(combinedArea)) {
+        break;
+      }
+      const departments = {};
+      for (const [cat, base] of Object.entries(DEPARTMENTS)) {
+        departments[cat] = {
+          ...base,
+          department: profile.overrides[cat] || base.department,
+        };
+      }
+      return {
+        jurisdiction: profile.label,
+        departments,
+      };
+    }
+  }
+
+  // Extract local city/town/district name dynamically for places outside Bengaluru
+  const rawPlace =
+    locationMeta?.city ||
+    locationMeta?.town ||
+    locationMeta?.village ||
+    locationMeta?.district ||
+    locationMeta?.county ||
+    inferCityFromAddressString(address);
+  const placeName = String(rawPlace || '').replace(/\s+(district|taluk|taluku|urban|rural)$/i, '').trim();
+  const stateName = String(locationMeta?.state || '').trim();
+  const kaPowerBoard = detectKarnatakaPowerBoard(combinedArea);
+
+  if (!placeName) {
+    return {
+      jurisdiction: stateName || 'Municipal Jurisdiction',
+      departments: DEPARTMENTS,
+    };
+  }
+
+  const label = stateName && !placeName.toLowerCase().includes(stateName.toLowerCase())
+    ? `${placeName}, ${stateName}`
+    : placeName;
+
+  const departments = {
+    'Water & Sewage': {
+      ...DEPARTMENTS['Water & Sewage'],
+      department: `${placeName} Water Supply & Drainage Dept`,
+      officer: `Exec. Engineer (${placeName} Water)`,
+    },
+    'Electricity & Streetlights': {
+      ...DEPARTMENTS['Electricity & Streetlights'],
+      department: kaPowerBoard || `${placeName} Electricity & Streetlight Dept`,
+      officer: kaPowerBoard ? DEPARTMENTS['Electricity & Streetlights'].officer : `Asst. Exec. Engineer (${placeName} Power)`,
+    },
+    'Roads & Bridges': {
+      ...DEPARTMENTS['Roads & Bridges'],
+      department: `${placeName} Municipal Road Infrastructure Dept`,
+      officer: `Executive Engineer (${placeName} Roads)`,
+    },
+    'Solid Waste & Sanitation': {
+      ...DEPARTMENTS['Solid Waste & Sanitation'],
+      department: `${placeName} Solid Waste & Sanitation Cell`,
+      officer: `Health & Sanitation Officer (${placeName})`,
+    },
+    'Public Safety & Traffic': {
+      ...DEPARTMENTS['Public Safety & Traffic'],
+      department: `${placeName} Traffic & Civic Safety Unit`,
+      officer: `Inspector — Civic Safety (${placeName})`,
+    },
+    'Parks & Environment': {
+      ...DEPARTMENTS['Parks & Environment'],
+      department: `${placeName} Parks & Urban Forestry Dept`,
+      officer: `Range Officer (${placeName} Parks)`,
+    },
+  };
+
+  return {
+    jurisdiction: label,
+    departments,
+  };
+}
 
 const CATEGORY_KEYWORDS = {
   'Water & Sewage': [
@@ -81,15 +352,25 @@ const CATEGORY_KEYWORDS = {
 const CRITICAL_HAZARDS = [
   'live wire', 'sparking', 'electrocution', 'electric shock', 'sinkhole',
   'collapse', 'caved in', 'burst', 'burst pipe', 'burst main', 'flooding',
-  'open manhole', 'gas leak', 'fire', 'major accident', 'fallen pole',
-  'fallen tree', 'blocking road', 'exposed cable', 'high voltage',
+  'flooded', 'open manhole', 'gas leak', 'fire', 'major accident', 'fallen pole',
+  'fallen tree', 'blocking road', 'exposed cable', 'high voltage', 'short circuit',
 ];
 
 const HIGH_HAZARDS = [
-  'sewage', 'overflowing', 'contaminated', 'no water', 'blackout', 'dark street',
-  'deep pothole', 'pothole', 'broken', 'blocked drain', 'waterlogging',
-  'transformer', 'traffic signal', 'signal out', 'foul smell', 'hazard', 'urgent',
-  'danger', 'unsafe',
+  'sewage', 'overflowing', 'overflow', 'contaminated', 'no water', 'blackout',
+  'power cut', 'power outage', 'electricity gone', 'electricity off', 'no electricity',
+  'no power', 'gone off', 'dark street', 'streetlight', 'street light',
+  'deep pothole', 'pothole', 'broken', 'blocked drain', 'drain blocked',
+  'waterlogging', 'water logging', 'transformer', 'traffic signal', 'signal out',
+  'foul smell', 'hazard', 'urgent', 'danger', 'unsafe', 'accident', 'drain overflow',
+];
+
+const MODERATE_INDICATORS = [
+  'garbage', 'trash', 'waste', 'dump', 'dumping', 'smell', 'dirty', 'litter',
+  'leak', 'leaking', 'pipe', 'water', 'drain', 'drainage', 'crack', 'damaged',
+  'electricity', 'electric', 'wire', 'pole', 'lamp', 'dark', 'outage', 'rain',
+  'stagnant', 'flies', 'mosquito', 'footpath', 'sidewalk', 'pavement', 'tree',
+  'branch', 'stray', 'traffic', 'congestion', 'smoke', 'burning',
 ];
 
 const SENSITIVE_KEYWORDS = [
@@ -206,20 +487,26 @@ export async function analyzeGrievance({
   title,
   description,
   address,
+  locationMeta = null,
   lat,
   lng,
   hasPhoto,
   photoVerdict = null,
+  photoConfidence = null,
 }) {
-  const combined = `${title || ''} ${description || ''} ${address || ''}`.toLowerCase();
+  const issueText = `${title || ''} ${description || ''}`.toLowerCase();
+  const combined = `${issueText} ${address || ''}`.toLowerCase();
 
-  // 1. Category classification
+  // 1. Category classification (based on issue title & description; generic location nouns like "road" carry lower weight than defect nouns)
+  const GENERIC_PLACE_NOUNS = new Set(['road', 'park', 'lake']);
   const scores = {};
   for (const [cat, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
     let s = 0;
     for (const kw of keywords) {
-      if (combined.includes(kw)) {
-        s += kw.includes(' ') ? 3 : 1.5;
+      if (issueText.includes(kw)) {
+        if (kw.includes(' ')) s += 3;
+        else if (GENERIC_PLACE_NOUNS.has(kw)) s += 0.9;
+        else s += 1.6;
       }
     }
     scores[cat] = s;
@@ -243,7 +530,8 @@ export async function analyzeGrievance({
     bestCategory = llm.category;
   }
 
-  const deptInfo = DEPARTMENTS[bestCategory];
+  const regional = resolveAreaDepartments({ address, locationMeta });
+  const deptInfo = regional.departments[bestCategory] || DEPARTMENTS[bestCategory];
 
   // 2. Explainable Urgency Scoring
   let score = 24;
@@ -252,6 +540,7 @@ export async function analyzeGrievance({
 
   const matchedCritical = CRITICAL_HAZARDS.filter((kw) => combined.includes(kw));
   const matchedHigh = HIGH_HAZARDS.filter((kw) => combined.includes(kw));
+  const matchedModerate = MODERATE_INDICATORS.filter((kw) => issueText.includes(kw));
 
   if (matchedCritical.length > 0) {
     const pts = Math.min(44, 34 + (matchedCritical.length - 1) * 5);
@@ -260,11 +549,17 @@ export async function analyzeGrievance({
     breakdown.push({ label: `Critical hazard (${tags})`, points: pts, kind: 'hazard' });
     triageReasons.push(`Critical public safety risk: ${tags}`);
   } else if (matchedHigh.length > 0) {
-    const pts = Math.min(28, 20 + (matchedHigh.length - 1) * 4);
+    const pts = Math.min(30, 22 + (matchedHigh.length - 1) * 4);
     score += pts;
     const tags = matchedHigh.slice(0, 3).map((t) => `"${t}"`).join(', ');
     breakdown.push({ label: `High-severity issue (${tags})`, points: pts, kind: 'hazard' });
     triageReasons.push(`Elevated severity indicators: ${tags}`);
+  } else if (matchedModerate.length > 0) {
+    const pts = Math.min(18, 11 + (matchedModerate.length - 1) * 3);
+    score += pts;
+    const tags = matchedModerate.slice(0, 3).map((t) => `"${t}"`).join(', ');
+    breakdown.push({ label: `Active civic impact (${tags})`, points: pts, kind: 'hazard' });
+    triageReasons.push(`Active ${bestCategory.toLowerCase()} disruption (${tags})`);
   } else if (llm?.safetyRiskLevel === 'critical') {
     score += 36;
     breakdown.push({ label: 'LLM critical risk assessment', points: 36, kind: 'hazard' });
@@ -287,12 +582,19 @@ export async function analyzeGrievance({
     if (photoVerdict === 'mismatch') {
       triageReasons.push('Photo check warning: uploaded image may not match this issue category');
     } else if (photoVerdict === 'uncertain') {
-      score += 3;
-      breakdown.push({ label: 'Photo attached (pending officer review)', points: 3, kind: 'evidence' });
+      score += 2;
+      breakdown.push({ label: 'Photo attached (pending officer review)', points: 2, kind: 'evidence' });
       triageReasons.push('Photo attached (flagged for visual confirmation)');
     } else {
-      score += 6;
-      breakdown.push({ label: 'Verified photo evidence', points: 6, kind: 'evidence' });
+      const evPts = photoConfidence
+        ? Math.max(4, Math.min(9, Math.round(Number(photoConfidence) / 11)))
+        : 6;
+      score += evPts;
+      breakdown.push({
+        label: `Verified photo evidence${photoConfidence ? ` (${photoConfidence}% match)` : ''}`,
+        points: evPts,
+        kind: 'evidence',
+      });
       triageReasons.push('Photo matches complaint context');
     }
   }
@@ -304,6 +606,7 @@ export async function analyzeGrievance({
   return {
     category: bestCategory,
     department: deptInfo.department,
+    areaJurisdiction: regional.jurisdiction,
     assignedUnit: deptInfo.unit,
     assignedOfficer: deptInfo.officer,
     seniorOfficer: deptInfo.seniorOfficer,
@@ -436,7 +739,7 @@ export function runAutoEscalation(db, virtualClockOffsetHours = 0) {
       const overdueHours = Math.max(1, Math.round((nowMs - deadlineMs) / 3600000));
       hs.escalated = true;
       hs.escalatedAt = new Date(nowMs).toISOString();
-      hs.escalatedTo = deptInfo.seniorOfficer || 'Senior Municipal Commissioner';
+      hs.escalatedTo = hs.seniorOfficer || deptInfo.seniorOfficer || 'Senior Municipal Commissioner';
       hs.escalationReason = `${Math.round(elapsedHours)}h elapsed (exceeded ${hs.slaHours}h SLA by ${overdueHours}h)`;
 
       recomputeHotspotPriority(hs);

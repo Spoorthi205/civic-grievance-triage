@@ -10,6 +10,7 @@ import {
   findMatchingHotspot,
   haversineMeters,
   recomputeHotspotPriority,
+  resolveAreaDepartments,
   runAutoEscalation,
 } from './triage.js';
 import { createEmptyStore, loadDb, saveDb } from './store.js';
@@ -87,11 +88,18 @@ function buildDashboardPayload(db, newlyEscalated = []) {
     const escalated = deptHotspots.filter((h) => h.status !== 'Resolved' && h.escalated).length;
     const resolved = deptHotspots.filter((h) => h.status === 'Resolved').length;
     const totalReports = deptHotspots.reduce((sum, h) => sum + h.reportCount, 0);
+    const regionalDepts = [...new Set(deptHotspots.map((h) => h.department).filter(Boolean))];
+    const departmentLabel =
+      regionalDepts.length === 1
+        ? regionalDepts[0]
+        : regionalDepts.length > 1
+        ? `${regionalDepts[0]} (+${regionalDepts.length - 1} area${regionalDepts.length > 2 ? 's' : ''})`
+        : info.department;
 
     return {
       category,
-      department: info.department,
-      officer: info.officer,
+      department: departmentLabel,
+      officer: deptHotspots[0]?.assignedOfficer || info.officer,
       color: info.color,
       pending,
       urgent,
@@ -191,6 +199,16 @@ app.post('/api/photo-check', memoryUpload.single('photo'), async (req, res) => {
   }
 });
 
+app.get('/api/departments', (req, res) => {
+  const { address = '', city = '', district = '', state = '', locality = '' } = req.query || {};
+  const locationMeta =
+    city || district || state || locality
+      ? { city, district, state, locality }
+      : null;
+  const resolved = resolveAreaDepartments({ address: String(address), locationMeta });
+  res.json(resolved);
+});
+
 app.get('/api/geocode/ip-locate', async (_req, res) => {
   const result = await ipLocate();
   if (!result) {
@@ -213,13 +231,15 @@ app.get('/api/geocode/search', async (req, res) => {
   const q = String(req.query.q || '').trim();
   const nearLat = req.query.lat !== undefined ? Number(req.query.lat) : null;
   const nearLng = req.query.lng !== undefined ? Number(req.query.lng) : null;
+  const nearCity = String(req.query.city || '').trim();
   if (!q) {
     return res.json({ results: [] });
   }
   const results = await searchStreetLocations(
     q,
     Number.isFinite(nearLat) ? nearLat : null,
-    Number.isFinite(nearLng) ? nearLng : null
+    Number.isFinite(nearLng) ? nearLng : null,
+    nearCity
   );
   res.json({ results });
 });
@@ -305,9 +325,17 @@ app.get('/api/public/transparency', (_req, res) => {
       })
       .filter((v) => v !== null);
 
+    const regionalDepts = [...new Set(deptSpots.map((h) => h.department).filter(Boolean))];
+    const departmentLabel =
+      regionalDepts.length === 1
+        ? regionalDepts[0]
+        : regionalDepts.length > 1
+        ? `${regionalDepts[0]} (+${regionalDepts.length - 1} area${regionalDepts.length > 2 ? 's' : ''})`
+        : info.department;
+
     return {
       category,
-      department: info.department,
+      department: departmentLabel,
       color: info.color,
       totalHotspots: deptSpots.length,
       pending: deptPending.length,
@@ -681,6 +709,7 @@ app.post(
         title = '',
         description = '',
         address = '',
+        locationMeta = null,
         language = 'en',
         photoMetrics = null,
         lat,
@@ -730,6 +759,16 @@ app.post(
         }
       }
 
+      let parsedLocationMeta = null;
+      if (locationMeta) {
+        try {
+          parsedLocationMeta =
+            typeof locationMeta === 'string' ? JSON.parse(locationMeta) : locationMeta;
+        } catch {
+          parsedLocationMeta = null;
+        }
+      }
+
       // 1. Translate Kannada / Hindi input to English if applicable
       const langResult = await normalizeComplaintLanguage({
         title: effectiveTitle,
@@ -742,6 +781,7 @@ app.post(
         title: langResult.englishTitle,
         description: langResult.englishDescription,
         address: address.trim(),
+        locationMeta: parsedLocationMeta,
         lat: parsedLat,
         lng: parsedLng,
         hasPhoto: false,
@@ -767,10 +807,12 @@ app.post(
         title: langResult.englishTitle,
         description: langResult.englishDescription,
         address: address.trim(),
+        locationMeta: parsedLocationMeta,
         lat: parsedLat,
         lng: parsedLng,
         hasPhoto: Boolean(photoUrl),
         photoVerdict: photoCheck?.verdict || null,
+        photoConfidence: photoCheck?.confidence || null,
       });
 
       const nowMs = Date.now() + (db.virtualClockOffsetHours || 0) * 3600000;
@@ -843,8 +885,10 @@ app.post(
         photoCheck,
         category: triage.category,
         department: triage.department,
+        areaJurisdiction: triage.areaJurisdiction,
         assignedUnit: triage.assignedUnit,
         assignedOfficer: triage.assignedOfficer,
+        seniorOfficer: triage.seniorOfficer,
         urgency: triage.urgency,
         urgencyScore: triage.urgencyScore,
         baseScore: triage.baseScore,
@@ -943,8 +987,10 @@ app.post(
         lng: parsedLng,
         category: triage.category,
         department: triage.department,
+        areaJurisdiction: triage.areaJurisdiction,
         assignedUnit: triage.assignedUnit,
         assignedOfficer: triage.assignedOfficer,
+        seniorOfficer: triage.seniorOfficer,
         urgency: triage.urgency,
         urgencyScore: triage.urgencyScore,
         baseScore: triage.baseScore,
