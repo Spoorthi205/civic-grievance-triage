@@ -10,6 +10,7 @@ import {
   Search,
   ShieldAlert,
 } from 'lucide-react';
+import LeafletMap from './LeafletMap';
 import {
   STATUS_STYLES,
   URGENCY_STYLES,
@@ -68,7 +69,7 @@ export default function CitizenTrackView({
     } else {
       setData(null);
     }
-  }, [initialTrackingId, myTickets.length]);
+  }, [initialTrackingId, myTickets[0], myTickets.length]);
 
   const handleReopen = async (e) => {
     e.preventDefault();
@@ -432,17 +433,26 @@ export default function CitizenTrackView({
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 border-t border-slate-100 pt-3">
-                <MapPin className="mt-0.5 h-5 w-5 text-slate-500" />
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Location
-                  </p>
-                  <p className="text-xs text-slate-700">{complaint.address}</p>
-                  <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-                    {complaint.lat.toFixed(4)}, {complaint.lng.toFixed(4)}
-                  </p>
+              <div className="space-y-3 border-t border-slate-100 pt-3">
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 h-5 w-5 text-slate-500" />
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Location
+                    </p>
+                    <p className="text-xs text-slate-700">{complaint.address}</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                      {complaint.lat.toFixed(4)}, {complaint.lng.toFixed(4)}
+                    </p>
+                  </div>
                 </div>
+                <LeafletMap
+                  mode="pin"
+                  lat={complaint.lat}
+                  lng={complaint.lng}
+                  address={complaint.address}
+                  heightClass="h-48"
+                />
               </div>
             </div>
 

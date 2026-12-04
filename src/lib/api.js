@@ -162,6 +162,15 @@ export async function fetchNearbyPublicHotspots(lat, lng, radiusMeters = 1500) {
   return Array.isArray(data.hotspots) ? data.hotspots : [];
 }
 
+function handleAuthResponseError(res) {
+  if (res.status === 401) {
+    setAuthToken(null);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('civicpulse-auth-expired'));
+    }
+  }
+}
+
 export async function confirmHotspot(hotspotId, { citizenName = '', note = '' } = {}) {
   const res = await fetch(`/api/hotspots/${encodeURIComponent(hotspotId)}/confirm`, {
     method: 'POST',
@@ -169,6 +178,7 @@ export async function confirmHotspot(hotspotId, { citizenName = '', note = '' } 
     body: JSON.stringify({ citizenName, note }),
   });
   if (!res.ok) {
+    handleAuthResponseError(res);
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || 'Failed to confirm hotspot');
   }
@@ -182,6 +192,7 @@ export async function reopenComplaint(complaintId, { reason, citizenName = '' })
     body: JSON.stringify({ reason, citizenName }),
   });
   if (!res.ok) {
+    handleAuthResponseError(res);
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || 'Failed to reopen complaint');
   }
@@ -193,6 +204,7 @@ export async function fetchComplaintById(id) {
     headers: authHeaders(),
   });
   if (!res.ok) {
+    handleAuthResponseError(res);
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || 'Complaint not found');
   }
@@ -206,6 +218,7 @@ export async function submitComplaint(formData) {
     body: formData,
   });
   if (!res.ok) {
+    handleAuthResponseError(res);
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || 'Failed to submit complaint');
   }

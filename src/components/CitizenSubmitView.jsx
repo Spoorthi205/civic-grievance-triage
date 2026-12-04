@@ -53,6 +53,8 @@ export default function CitizenSubmitView({
   gpsErrorReason = '',
   gpsRefreshTick = 0,
   onRequestGps,
+  onLiveLocationFound,
+  onLiveLocationError,
   onSubmitted,
   onTrackId,
 }) {
@@ -1117,7 +1119,7 @@ export default function CitizenSubmitView({
                       </label>
                     </div>
                     <p className="text-center text-[11px] text-slate-500">
-                      PNG, JPG, WEBP up to 8MB · Checked automatically for photo-to-issue relevance
+                      PNG, JPG, WEBP up to 20MB · Checked automatically for photo-to-issue relevance
                     </p>
                   </div>
                 )}
@@ -1269,9 +1271,12 @@ export default function CitizenSubmitView({
               lat={form.lat}
               lng={form.lng}
               liveGps={liveGps}
+              recenterTick={gpsRefreshTick}
               nearbyHotspots={nearbyHotspots}
               onPickLocation={handleMapPick}
-              heightClass="h-60"
+              onLiveLocationFound={onLiveLocationFound}
+              onLiveLocationError={onLiveLocationError}
+              heightClass="h-64"
             />
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

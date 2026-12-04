@@ -8,12 +8,48 @@ if (typeof window !== 'undefined') {
 
 const FALLBACK_CENTER = [20.5937, 78.9629];
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function createPinIcon(color = '#4f46e5', label = '') {
+  const html = `
+    <div style="position:relative;width:30px;height:38px;transform:translate(-15px,-36px);cursor:grab;">
+      <svg width="30" height="38" viewBox="0 0 30 38" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 2px 4px rgba(15,23,42,0.35));">
+        <path d="M15 0C6.716 0 0 6.716 0 15C0 25.5 15 38 15 38C15 38 30 25.5 30 15C30 6.716 23.284 0 15 0Z" fill="${color}"/>
+        <circle cx="15" cy="14" r="6" fill="#ffffff"/>
+      </svg>
+      ${
+        label
+          ? `<span style="position:absolute;top:39px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#0f172a;color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:4px;">${escapeHtml(
+              label
+            )}</span>`
+          : ''
+      }
+    </div>
+  `;
+  return L.divIcon({
+    className: 'civicpulse-leaflet-pin',
+    html,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
+}
+
 export default function LeafletMap({
-  mode = 'heatmap', // 'picker' | 'heatmap'
+  mode = 'heatmap', // 'picker' | 'heatmap' | 'pin'
   lat = null,
   lng = null,
-  liveGps = null, // { lat, lng, accuracy }
+  address = '',
+  liveGps = null, // { lat, lng, accuracy, source }
+  recenterTick = 0,
   onPickLocation,
+  onLiveLocationFound,
+  onLiveLocationError,
   nearbyHotspots = [],
   hotspots = [],
   selectedHotspotId = null,
@@ -27,11 +63,28 @@ export default function LeafletMap({
     markers: null,
     heat: null,
     pickerMarker: null,
+    pickerHalo: null,
     gpsLayer: null,
   });
   const hasCenteredRef = useRef(false);
+  const lastViewRef = useRef({ lat: null, lng: null, tick: 0 });
 
-  // Initialize map once
+  // Latest callback refs so Leaflet listeners never capture stale closures
+  const pickCbRef = useRef(onPickLocation);
+  const selectCbRef = useRef(onSelectHotspot);
+  const liveFoundCbRef = useRef(onLiveLocationFound);
+  const liveErrCbRef = useRef(onLiveLocationError);
+  const modeRef = useRef(mode);
+
+  useEffect(() => {
+    pickCbRef.current = onPickLocation;
+    selectCbRef.current = onSelectHotspot;
+    liveFoundCbRef.current = onLiveLocationFound;
+    liveErrCbRef.current = onLiveLocationError;
+    modeRef.current = mode;
+  }, [onPickLocation, onSelectHotspot, onLiveLocationFound, onLiveLocationError, mode]);
+
+  // Initialize Leaflet map once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -43,43 +96,135 @@ export default function LeafletMap({
         : FALLBACK_CENTER;
     const initialZoom =
       typeof lat === 'number' && typeof lng === 'number'
-        ? 15
+        ? 16
         : liveGps
         ? 14
         : 5;
+
+    const streetLayer = L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }
+    );
+
+    const satelliteLayer = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 19,
+      }
+    );
 
     const map = L.map(containerRef.current, {
       center: initialCenter,
       zoom: initialZoom,
       zoomControl: true,
+      layers: [streetLayer],
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map);
+    L.control
+      .layers(
+        { 'Street Map': streetLayer, Satellite: satelliteLayer },
+        undefined,
+        { position: 'topleft' }
+      )
+      .addTo(map);
+
+    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
     layersRef.current.markers = L.layerGroup().addTo(map);
     layersRef.current.gpsLayer = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    // Native Leaflet Locate Me control on picker & heatmap views
+    if (mode !== 'pin') {
+      const LocateControl = L.Control.extend({
+        options: { position: 'topright' },
+        onAdd() {
+          const btn = L.DomUtil.create('button', 'leaflet-bar leaflet-control');
+          btn.type = 'button';
+          btn.title = 'Locate my current GPS position';
+          btn.setAttribute('aria-label', 'Locate my current position');
+          btn.style.cssText =
+            'background:#fff;color:#0f172a;border:2px solid rgba(0,0,0,0.2);border-radius:6px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;box-shadow:0 1px 4px rgba(0,0,0,0.15);';
+          btn.innerHTML =
+            '<span style="display:inline-block;width:8px;height:8px;border-radius:9999px;background:#2563eb;"></span> Locate Me';
+
+          L.DomEvent.disableClickPropagation(btn);
+          L.DomEvent.on(btn, 'click', () => {
+            btn.style.opacity = '0.7';
+            map.locate({
+              setView: true,
+              maxZoom: 17,
+              enableHighAccuracy: true,
+              timeout: 9000,
+            });
+            setTimeout(() => {
+              btn.style.opacity = '1';
+            }, 1500);
+          });
+          return btn;
+        },
+      });
+      new LocateControl().addTo(map);
+    }
+
+    map.on('locationfound', (e) => {
+      const foundLat = Number(e.latlng.lat.toFixed(6));
+      const foundLng = Number(e.latlng.lng.toFixed(6));
+      const accuracy = Math.round(e.accuracy || 50);
+      liveFoundCbRef.current?.({
+        lat: foundLat,
+        lng: foundLng,
+        accuracy,
+        source: 'gps',
+      });
+      if (modeRef.current === 'picker') {
+        pickCbRef.current?.(foundLat, foundLng);
+      }
+    });
+
+    map.on('locationerror', (e) => {
+      liveErrCbRef.current?.(e?.message || 'Unable to acquire device GPS from browser.');
+    });
+
     if (mode === 'picker') {
       map.on('click', (e) => {
-        onPickLocation?.(
+        pickCbRef.current?.(
           Number(e.latlng.lat.toFixed(6)),
           Number(e.latlng.lng.toFixed(6))
         );
       });
     }
 
+    // Keep Leaflet tiles cleanly sized across tab switches, modals, and layout shifts
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      resizeObserver.observe(containerRef.current);
+    }
+    setTimeout(() => map.invalidateSize({ animate: false }), 150);
+
     return () => {
+      resizeObserver?.disconnect();
       map.remove();
       mapRef.current = null;
+      layersRef.current = {
+        markers: null,
+        heat: null,
+        pickerMarker: null,
+        pickerHalo: null,
+        gpsLayer: null,
+      };
       hasCenteredRef.current = false;
     };
   }, []);
 
-  // Render Live GPS indicator (blue pulse dot + accuracy radius)
+  // Render Live GPS / Network indicator (blue dot + accuracy ring)
   useEffect(() => {
     const map = mapRef.current;
     const gpsLayer = layersRef.current.gpsLayer;
@@ -90,13 +235,15 @@ export default function LeafletMap({
       return;
     }
 
-    if (liveGps.accuracy && liveGps.accuracy < 2000) {
+    const isNetwork = liveGps.source === 'network-ip';
+    if (liveGps.accuracy && liveGps.accuracy < 4000) {
       L.circle([liveGps.lat, liveGps.lng], {
         radius: liveGps.accuracy,
-        color: '#2563eb',
+        color: isNetwork ? '#64748b' : '#2563eb',
         weight: 1,
-        fillColor: '#60a5fa',
-        fillOpacity: 0.12,
+        dashArray: isNetwork ? '4 4' : undefined,
+        fillColor: isNetwork ? '#94a3b8' : '#60a5fa',
+        fillOpacity: isNetwork ? 0.08 : 0.14,
       }).addTo(gpsLayer);
     }
 
@@ -104,51 +251,61 @@ export default function LeafletMap({
       radius: 7,
       color: '#ffffff',
       weight: 2.5,
-      fillColor: '#2563eb',
+      fillColor: isNetwork ? '#475569' : '#2563eb',
       fillOpacity: 1,
     }).addTo(gpsLayer);
 
     gpsDot.bindTooltip(
-      `Live GPS (±${Math.round(liveGps.accuracy || 0)}m)`,
+      isNetwork
+        ? `Network Area Center${liveGps.city ? ` (${escapeHtml(liveGps.city)})` : ''} · ±${Math.round(liveGps.accuracy || 3500)}m`
+        : `Live GPS (±${Math.round(liveGps.accuracy || 0)}m)`,
       { direction: 'top', offset: [0, -6] }
     );
 
-    if (!hasCenteredRef.current && hotspots.length === 0 && lat === null) {
-      map.setView([liveGps.lat, liveGps.lng], 15, { animate: true });
+    if (
+      (!hasCenteredRef.current || recenterTick > lastViewRef.current.tick) &&
+      hotspots.length === 0 &&
+      (lat === null || recenterTick > lastViewRef.current.tick)
+    ) {
+      map.setView([liveGps.lat, liveGps.lng], isNetwork ? 13 : 16, { animate: true });
       hasCenteredRef.current = true;
+      lastViewRef.current.tick = recenterTick;
     }
-  }, [liveGps, hotspots.length, lat]);
+  }, [liveGps, hotspots.length, lat, recenterTick]);
 
-  const lastViewRef = useRef({ lat: null, lng: null });
-
-  // Update picker pin + nearby reported hotspots when user/GPS coordinates change
+  // Picker & Read-Only Pin modes
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || mode !== 'picker') return;
+    if (!map || (mode !== 'picker' && mode !== 'pin')) return;
 
     if (layersRef.current.pickerMarker) {
       layersRef.current.pickerMarker.remove();
       layersRef.current.pickerMarker = null;
     }
+    if (layersRef.current.pickerHalo) {
+      layersRef.current.pickerHalo.remove();
+      layersRef.current.pickerHalo = null;
+    }
     layersRef.current.markers?.clearLayers();
 
-    // Render nearby active hotspots so citizens can confirm instead of refiling
-    for (const nh of nearbyHotspots) {
-      const style = URGENCY_STYLES[nh.urgency] || URGENCY_STYLES.Medium;
-      const m = L.circleMarker([nh.lat, nh.lng], {
-        radius: 8,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: style.hex,
-        fillOpacity: 0.9,
-      }).addTo(layersRef.current.markers);
-      m.bindTooltip(
-        `<div style="font-size:11px;line-height:1.3">
-          <strong>${nh.id}</strong> · ${nh.reportCount} report${nh.reportCount > 1 ? 's' : ''}<br/>
-          <span>${nh.title.slice(0, 48)}${nh.title.length > 48 ? '…' : ''}</span>
-        </div>`,
-        { direction: 'top', offset: [0, -6] }
-      );
+    if (mode === 'picker') {
+      for (const nh of nearbyHotspots) {
+        const style = URGENCY_STYLES[nh.urgency] || URGENCY_STYLES.Medium;
+        const m = L.circleMarker([nh.lat, nh.lng], {
+          radius: 8,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: style.hex,
+          fillOpacity: 0.9,
+        }).addTo(layersRef.current.markers);
+        m.bindTooltip(
+          `<div style="font-size:11px;line-height:1.3">
+            <strong>${escapeHtml(nh.id)}</strong> · ${nh.reportCount} report${nh.reportCount > 1 ? 's' : ''}<br/>
+            <span>${escapeHtml(nh.title.slice(0, 48))}${nh.title.length > 48 ? '…' : ''}</span>
+          </div>`,
+          { direction: 'top', offset: [0, -6] }
+        );
+      }
     }
 
     if (typeof lat !== 'number' || typeof lng !== 'number') return;
@@ -160,37 +317,48 @@ export default function LeafletMap({
       dashArray: '4 4',
       fillColor: '#4f46e5',
       fillOpacity: 0.08,
-    }).addTo(layersRef.current.markers);
-
-    const pin = L.circleMarker([lat, lng], {
-      radius: 10,
-      color: '#1e1b4b',
-      weight: 3,
-      fillColor: '#4f46e5',
-      fillOpacity: 0.92,
     }).addTo(map);
-
-    layersRef.current.pickerMarker = pin;
+    layersRef.current.pickerHalo = halo;
     halo.bringToBack();
 
-    pin.bindTooltip('Pinned Complaint Location (260m cluster radius)', {
-      direction: 'top',
-      offset: [0, -8],
-    });
+    const pin = L.marker([lat, lng], {
+      draggable: mode === 'picker',
+      icon: createPinIcon('#4f46e5'),
+    }).addTo(map);
+
+    if (mode === 'picker') {
+      pin.on('dragend', () => {
+        const pos = pin.getLatLng();
+        pickCbRef.current?.(Number(pos.lat.toFixed(6)), Number(pos.lng.toFixed(6)));
+      });
+      pin.bindTooltip('Drag pin or click map to adjust exact spot (260m cluster ring)', {
+        direction: 'top',
+        offset: [0, -34],
+      });
+    } else if (address) {
+      pin.bindPopup(
+        `<div style="font-size:12px;line-height:1.35"><strong>Pinned Location</strong><br/>${escapeHtml(
+          address
+        )}</div>`
+      );
+    }
+
+    layersRef.current.pickerMarker = pin;
 
     const prev = lastViewRef.current;
     const moved =
       prev.lat === null ||
       Math.abs(prev.lat - lat) > 0.00025 ||
-      Math.abs(prev.lng - lng) > 0.00025;
+      Math.abs(prev.lng - lng) > 0.00025 ||
+      recenterTick !== prev.tick;
     if (moved) {
       map.setView([lat, lng], Math.max(map.getZoom(), 16), { animate: true });
-      lastViewRef.current = { lat, lng };
+      lastViewRef.current = { lat, lng, tick: recenterTick };
     }
     hasCenteredRef.current = true;
-  }, [mode, lat, lng, nearbyHotspots]);
+  }, [mode, lat, lng, address, nearbyHotspots, recenterTick]);
 
-  // Render heatmap + hotspot markers in Admin mode
+  // Render heatmap + hotspot markers in Admin & Public Transparency modes
   useEffect(() => {
     const map = mapRef.current;
     if (!map || mode !== 'heatmap') return;
@@ -208,8 +376,12 @@ export default function LeafletMap({
       }
 
       const active = hotspots.filter((h) => h.status !== 'Resolved');
+      const hasSize =
+        containerRef.current &&
+        containerRef.current.clientWidth > 0 &&
+        containerRef.current.clientHeight > 0;
 
-      if (showHeatmap && active.length > 0) {
+      if (showHeatmap && active.length > 0 && hasSize) {
         if (!L.heatLayer) {
           try {
             await import('leaflet.heat');
@@ -243,9 +415,11 @@ export default function LeafletMap({
 
       if (cancelled) return;
 
+      let selectedSpot = null;
       for (const hs of hotspots) {
         const style = URGENCY_STYLES[hs.urgency] || URGENCY_STYLES.Medium;
         const isSelected = hs.id === selectedHotspotId;
+        if (isSelected) selectedSpot = hs;
         const isResolved = hs.status === 'Resolved';
         const baseRadius = 8 + Math.min(14, (hs.reportCount - 1) * 4);
 
@@ -270,19 +444,21 @@ export default function LeafletMap({
 
         marker.bindTooltip(
           `<div style="font-size:12px;line-height:1.35">
-            <strong>${hs.id}</strong> · ${hs.urgency} (${hs.urgencyScore}/100)<br/>
-            <span>${hs.title.slice(0, 56)}${hs.title.length > 56 ? '…' : ''}</span><br/>
-            <span style="color:#475569">${hs.reportCount} report${hs.reportCount > 1 ? 's' : ''} · ${hs.category}</span>
+            <strong>${escapeHtml(hs.id)}</strong> · ${escapeHtml(hs.urgency)} (${hs.urgencyScore}/100)<br/>
+            <span>${escapeHtml(hs.title.slice(0, 56))}${hs.title.length > 56 ? '…' : ''}</span><br/>
+            <span style="color:#475569">${hs.reportCount} report${hs.reportCount > 1 ? 's' : ''} · ${escapeHtml(hs.category)}</span>
           </div>`,
           { direction: 'top', offset: [0, -6] }
         );
 
         marker.on('click', () => {
-          onSelectHotspot?.(hs);
+          selectCbRef.current?.(hs);
         });
       }
 
-      if (hotspots.length > 0 && !hasCenteredRef.current) {
+      if (selectedSpot) {
+        map.panTo([selectedSpot.lat, selectedSpot.lng], { animate: true });
+      } else if (hotspots.length > 0 && !hasCenteredRef.current) {
         const bounds = L.latLngBounds(hotspots.map((h) => [h.lat, h.lng]));
         map.fitBounds(bounds.pad(0.25), { maxZoom: 14 });
         hasCenteredRef.current = true;

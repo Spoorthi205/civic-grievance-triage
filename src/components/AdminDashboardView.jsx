@@ -9,9 +9,11 @@ import {
   Clock,
   ExternalLink,
   FastForward,
+  FileText,
   Flame,
   GitMerge,
   Layers,
+  Search,
   ShieldAlert,
   Siren,
 } from 'lucide-react';
@@ -30,7 +32,11 @@ export default function AdminDashboardView({
   liveGps,
   onRefresh,
   onInspectComplaint,
+  onLiveLocationFound,
+  onLiveLocationError,
 }) {
+  const [queueView, setQueueView] = useState('hotspots'); // 'hotspots' | 'submissions'
+  const [submissionQuery, setSubmissionQuery] = useState('');
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [selectedUrgency, setSelectedUrgency] = useState('ALL');
@@ -63,6 +69,22 @@ export default function AdminDashboardView({
     if (selectedDept !== 'ALL' && hs.category !== selectedDept) return false;
     if (selectedUrgency !== 'ALL' && hs.urgency !== selectedUrgency) return false;
     return true;
+  });
+
+  const subQuery = submissionQuery.trim().toLowerCase();
+  const filteredComplaints = complaints.filter((c) => {
+    if (!showResolved && c.status === 'Resolved') return false;
+    if (selectedDept !== 'ALL' && c.category !== selectedDept) return false;
+    if (selectedUrgency !== 'ALL' && c.urgency !== selectedUrgency) return false;
+    if (!subQuery) return true;
+    return (
+      c.id.toLowerCase().includes(subQuery) ||
+      (c.title || '').toLowerCase().includes(subQuery) ||
+      (c.citizenName || '').toLowerCase().includes(subQuery) ||
+      (c.submittedByEmail || '').toLowerCase().includes(subQuery) ||
+      (c.address || '').toLowerCase().includes(subQuery) ||
+      (c.department || '').toLowerCase().includes(subQuery)
+    );
   });
 
   const escalatedHotspots = hotspots.filter(
@@ -264,6 +286,8 @@ export default function AdminDashboardView({
               setSelectedHotspotId(hs.id);
               setExpandedHotspots((prev) => ({ ...prev, [hs.id]: true }));
             }}
+            onLiveLocationFound={onLiveLocationFound}
+            onLiveLocationError={onLiveLocationError}
             showHeatmap={showHeatmap}
             heightClass="h-88"
           />
@@ -378,23 +402,58 @@ export default function AdminDashboardView({
         </div>
       </div>
 
-      {/* Priority Queue */}
+      {/* Priority Queue & All Citizen Submissions */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h3 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Activity className="h-5 w-5 text-slate-700" />
-              Priority Dispatch Queue
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                {filteredHotspots.length} hotspot{filteredHotspots.length !== 1 ? 's' : ''}
-              </span>
-            </h3>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setQueueView('hotspots')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    queueView === 'hotspots'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Activity className="h-3.5 w-3.5" />
+                  Hotspot Queue ({filteredHotspots.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQueueView('submissions')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    queueView === 'submissions'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  All Citizen Submissions ({filteredComplaints.length})
+                </button>
+              </div>
+            </div>
             <p className="text-xs text-slate-500">
-              Ordered by SLA status, severity score, and cluster count.
+              {queueView === 'hotspots'
+                ? 'Clustered issue hotspots ordered by SLA status, severity score, and report count.'
+                : 'Complete chronological log of every individual citizen grievance & confirmation submitted.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {queueView === 'submissions' && (
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={submissionQuery}
+                  onChange={(e) => setSubmissionQuery(e.target.value)}
+                  placeholder="Search ID, citizen, street, dept..."
+                  className="w-52 rounded-lg border border-slate-300 py-1 pr-2.5 pl-8 text-xs focus:border-slate-900 focus:outline-none"
+                />
+              </div>
+            )}
             {['ALL', 'Urgent', 'High', 'Medium', 'Low'].map((lvl) => (
               <button
                 key={lvl}
@@ -421,6 +480,111 @@ export default function AdminDashboardView({
           </div>
         </div>
 
+        {queueView === 'submissions' ? (
+          <div className="space-y-3">
+            {filteredComplaints.length === 0 ? (
+              <p className="py-8 text-center text-sm text-slate-500">
+                No citizen submissions match the current filter.
+              </p>
+            ) : (
+              filteredComplaints.map((c) => {
+                const urgencyStyle = URGENCY_STYLES[c.urgency] || URGENCY_STYLES.Medium;
+                return (
+                  <div
+                    key={c.id}
+                    className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/40 p-4 sm:flex-row sm:items-start sm:justify-between"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-indigo-700">
+                          {c.id}
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          → {c.hotspotId}
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${urgencyStyle.badge}`}
+                        >
+                          {c.urgency} · {c.urgencyScore}/100
+                        </span>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                            STATUS_STYLES[c.status] || STATUS_STYLES.Triaged
+                          }`}
+                        >
+                          {c.status}
+                        </span>
+                        {c.isConfirmation ? (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                            +1 CONFIRMATION
+                          </span>
+                        ) : c.isDuplicate ? (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                            MERGED REPORT
+                          </span>
+                        ) : null}
+                        {c.wasTranslated && (
+                          <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 uppercase">
+                            {c.originalLanguage} → EN
+                          </span>
+                        )}
+                        <span className="text-[11px] text-slate-400">
+                          {formatTimeAgo(c.createdAt, virtualClockOffsetHours)}
+                        </span>
+                      </div>
+
+                      <h4 className="text-sm font-bold text-slate-900">
+                        {c.title}
+                      </h4>
+                      <p className="text-xs text-slate-600">
+                        {c.description}
+                      </p>
+                      {c.wasTranslated && c.originalTitle && (
+                        <p className="text-[11px] text-slate-500 italic">
+                          Original ({c.originalLanguage}): {c.originalTitle}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-[11px] text-slate-600">
+                        <span>
+                          <strong className="text-slate-800">Citizen:</strong> {c.citizenName}
+                          {c.submittedByEmail ? ` (${c.submittedByEmail})` : ''}
+                          {c.citizenPhone ? ` · ${c.citizenPhone}` : ''}
+                        </span>
+                        <span>
+                          <strong className="text-slate-800">Department:</strong> {c.department}
+                        </span>
+                        <span>
+                          <strong className="text-slate-800">Location:</strong> {c.address}
+                        </span>
+                      </div>
+                      {c.voiceUrl && (
+                        <audio controls src={c.voiceUrl} className="mt-1.5 h-8 w-full max-w-md" />
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end">
+                      {c.photoUrl && (
+                        <img
+                          src={c.photoUrl}
+                          alt="Citizen submission"
+                          className="h-16 w-20 rounded-lg border border-slate-200 object-cover"
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onInspectComplaint(c.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                      >
+                        Open Timeline
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : (
         <div className="space-y-4">
           {filteredHotspots.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">
@@ -673,6 +837,7 @@ export default function AdminDashboardView({
             })
           )}
         </div>
+        )}
       </div>
     </div>
   );

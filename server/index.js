@@ -52,12 +52,12 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: 20 * 1024 * 1024 },
 });
 
 const memoryUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: 20 * 1024 * 1024 },
 });
 
 const app = express();
@@ -524,6 +524,59 @@ app.post('/api/hotspots/:id/confirm', requireAuth, (req, res) => {
 
   const upgrade = recomputeHotspotPriority(hotspot);
 
+  // Record the citizen confirmation as a linked report in complaints so Admin & Citizen logs match 100%
+  const confirmComplaintId = `GRV-2026-${db.nextComplaintSeq++}`;
+  const confirmComplaint = {
+    id: confirmComplaintId,
+    submittedByUserId: user.id,
+    submittedByEmail: user.email,
+    citizenName,
+    citizenPhone: '',
+    title: `Confirmed: ${hotspot.title}`,
+    description: note || `Citizen confirmed nearby active issue (${hotspot.id}).`,
+    originalLanguage: 'en',
+    wasTranslated: false,
+    originalTitle: null,
+    originalDescription: null,
+    address: hotspot.address,
+    lat: hotspot.lat,
+    lng: hotspot.lng,
+    photoUrl: null,
+    voiceUrl: null,
+    photoCheck: null,
+    category: hotspot.category,
+    department: hotspot.department,
+    areaJurisdiction: hotspot.areaJurisdiction || null,
+    assignedUnit: hotspot.assignedUnit,
+    assignedOfficer: hotspot.assignedOfficer,
+    seniorOfficer: hotspot.seniorOfficer || null,
+    urgency: hotspot.urgency,
+    urgencyScore: hotspot.urgencyScore,
+    baseScore: hotspot.baseScore,
+    slaHours: hotspot.slaHours,
+    status: hotspot.status,
+    hotspotId: hotspot.id,
+    isDuplicate: true,
+    isConfirmation: true,
+    duplicateOfId: hotspot.complaintIds[0] || null,
+    escalated: Boolean(hotspot.escalated),
+    triageReasons: [...hotspot.triageReasons],
+    scoreBreakdown: [...hotspot.scoreBreakdown],
+    aiSource: 'Citizen Confirmation',
+    createdAt: nowIso,
+    slaDeadline: hotspot.slaDeadline,
+    timeline: [
+      {
+        step: `Confirmed Existing Hotspot (${hotspot.id})`,
+        at: nowIso,
+        actor: citizenName,
+        note: note
+          ? `Confirmed active issue: "${note}". Cluster reports: ${hotspot.reportCount}, priority ${previousScore} → ${hotspot.urgencyScore}/100.`
+          : `Confirmed issue is still active. Cluster reports: ${hotspot.reportCount}, priority updated ${previousScore} → ${hotspot.urgencyScore}/100.`,
+      },
+    ],
+  };
+
   const linkedComplaints = [];
   for (const cid of hotspot.complaintIds) {
     const c = db.complaints.find((item) => item.id === cid);
@@ -536,12 +589,15 @@ app.post('/api/hotspots/:id/confirm', requireAuth, (req, res) => {
         at: nowIso,
         actor: citizenName,
         note: note
-          ? `Citizen confirmed issue still active: "${note}". Priority ${previousScore} → ${hotspot.urgencyScore}/100.`
-          : `Nearby citizen confirmed issue is still active. Priority updated ${previousScore} → ${hotspot.urgencyScore}/100.`,
+          ? `Citizen confirmed issue still active (${confirmComplaintId}): "${note}". Priority ${previousScore} → ${hotspot.urgencyScore}/100.`
+          : `Nearby citizen confirmed issue is still active (${confirmComplaintId}). Priority updated ${previousScore} → ${hotspot.urgencyScore}/100.`,
       });
       linkedComplaints.push(c);
     }
   }
+
+  hotspot.complaintIds.push(confirmComplaintId);
+  db.complaints.push(confirmComplaint);
 
   notifyComplaintRecipients(db, {
     complaints: linkedComplaints,
@@ -554,6 +610,7 @@ app.post('/api/hotspots/:id/confirm', requireAuth, (req, res) => {
 
   saveDb(db);
   res.json({
+    confirmationComplaintId: confirmComplaintId,
     hotspot: {
       id: hotspot.id,
       title: hotspot.title,
@@ -564,7 +621,7 @@ app.post('/api/hotspots/:id/confirm', requireAuth, (req, res) => {
       status: hotspot.status,
       reportCount: hotspot.reportCount,
       confirmedByMe: true,
-      primaryComplaintId: hotspot.complaintIds?.[0] || null,
+      primaryComplaintId: confirmComplaintId,
     },
     confirmResult: {
       previousScore,
@@ -1131,6 +1188,18 @@ app.post(['/api/demo/reset', '/api/store/reset'], requireAdminAuth, (_req, res) 
   const empty = createEmptyStore();
   saveDb(empty);
   res.json({ ok: true, dashboard: buildDashboardPayload(empty) });
+});
+
+app.use((err, _req, res, _next) => {
+  if (err && err.name === 'MulterError') {
+    const msg =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'Uploaded file exceeds the 20MB limit.'
+        : `Upload error: ${err.message}`;
+    return res.status(400).json({ error: msg });
+  }
+  console.error('Unhandled API error:', err);
+  res.status(500).json({ error: err?.message || 'Internal server error.' });
 });
 
 // Serve built frontend if present

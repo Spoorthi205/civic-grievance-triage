@@ -5,6 +5,7 @@ import {
   Globe,
   Lock,
   LogOut,
+  RefreshCw,
   RotateCcw,
   SearchCheck,
   ShieldCheck,
@@ -111,12 +112,30 @@ export default function App() {
     };
   }, [loadAdminDashboard, loadMyHistory]);
 
+  const applyLiveLocation = useCallback((loc) => {
+    if (!loc || typeof loc.lat !== 'number' || typeof loc.lng !== 'number') return;
+    setGpsErrorReason('');
+    setLiveGps({
+      lat: Number(loc.lat.toFixed(6)),
+      lng: Number(loc.lng.toFixed(6)),
+      accuracy: loc.accuracy || 50,
+      source: loc.source || 'gps',
+    });
+    setGpsStatus('active');
+  }, []);
+
+  const handleLiveLocationError = useCallback((msg) => {
+    setGpsErrorReason(
+      msg || 'Unable to read live device GPS (check browser & Windows Location permissions).'
+    );
+  }, []);
+
   const fallbackToNetworkLocation = useCallback(async (reasonText) => {
-    setGpsErrorReason(reasonText);
+    if (reasonText) setGpsErrorReason(reasonText);
     const netLoc = await fetchIpLocation();
     if (netLoc && typeof netLoc.lat === 'number' && typeof netLoc.lng === 'number') {
       setLiveGps((prev) => {
-        if (prev && prev.source === 'gps' && prev.accuracy < 1000) return prev;
+        if (prev && prev.source === 'gps' && prev.accuracy < 1500) return prev;
         return {
           lat: Number(netLoc.lat.toFixed(6)),
           lng: Number(netLoc.lng.toFixed(6)),
@@ -133,13 +152,29 @@ export default function App() {
 
   const requestGps = useCallback(() => {
     setGpsRefreshTick((t) => t + 1);
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      fallbackToNetworkLocation(
+        'Open via http://localhost:5173 or HTTPS for live browser GPS — centered via network.'
+      );
+      return;
+    }
     if (!navigator.geolocation) {
       fallbackToNetworkLocation('Browser does not support GPS geolocation.');
       return;
     }
     setGpsStatus((prev) => (prev === 'active' ? 'active' : 'loading'));
 
+    // Immediately show fast provisional IP center if GPS takes >900ms, then upgrade seamlessly
+    let resolved = false;
+    const quickFallbackTimer = setTimeout(() => {
+      if (!resolved) {
+        fallbackToNetworkLocation('');
+      }
+    }, 900);
+
     const applyPosition = (pos) => {
+      resolved = true;
+      clearTimeout(quickFallbackTimer);
       setGpsErrorReason('');
       setLiveGps({
         lat: Number(pos.coords.latitude.toFixed(6)),
@@ -150,33 +185,50 @@ export default function App() {
       setGpsStatus('active');
     };
 
+    // Fast coarse/Wi-Fi lock first (works quickly on desktops & laptops), then high-accuracy refinement
     navigator.geolocation.getCurrentPosition(
-      applyPosition,
+      (pos) => {
+        applyPosition(pos);
+        // Refine with high accuracy in background if initial accuracy > 80m
+        if (pos.coords.accuracy > 80) {
+          navigator.geolocation.getCurrentPosition(
+            applyPosition,
+            () => {},
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+          );
+        }
+      },
       (err) => {
         if (err.code === 1) {
-          fallbackToNetworkLocation('Browser location permission denied — allow location in address bar or search your street.');
+          resolved = true;
+          clearTimeout(quickFallbackTimer);
+          fallbackToNetworkLocation(
+            'Browser location permission denied — allow location in the address bar or drag the Leaflet pin.'
+          );
           return;
         }
-        // Retry with standard network/Wi-Fi accuracy if high-accuracy GPS failed or timed out
+        // Try high-accuracy once if standard network geolocation errored
         navigator.geolocation.getCurrentPosition(
           applyPosition,
-          (err2) => {
-            const msg =
-              err2.code === 1
-                ? 'Browser location permission denied — allow location in address bar or search your street.'
-                : 'Device GPS unavailable (check Windows Location Settings) — centered via network; click map or search your street.';
-            fallbackToNetworkLocation(msg);
+          () => {
+            resolved = true;
+            clearTimeout(quickFallbackTimer);
+            fallbackToNetworkLocation(
+              'Windows/Browser Location unavailable — turn on Windows Location Settings, or drag the Leaflet pin / search street.'
+            );
           },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 180000 }
+          { enableHighAccuracy: true, timeout: 7000, maximumAge: 10000 }
         );
       },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      { enableHighAccuracy: false, timeout: 4500, maximumAge: 60000 }
     );
   }, [fallbackToNetworkLocation]);
 
   useEffect(() => {
     requestGps();
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation || (typeof window !== 'undefined' && !window.isSecureContext)) {
+      return;
+    }
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const next = {
@@ -187,7 +239,12 @@ export default function App() {
         };
         setGpsErrorReason('');
         setLiveGps((prev) => {
-          if (prev && prev.source === 'gps' && prev.accuracy < 150 && next.accuracy > prev.accuracy * 2.5) {
+          if (
+            prev &&
+            prev.source === 'gps' &&
+            prev.accuracy < 150 &&
+            next.accuracy > prev.accuracy * 2.5
+          ) {
             return prev;
           }
           return next;
@@ -197,7 +254,7 @@ export default function App() {
       () => {
         // Handled by requestGps fallback
       },
-      { enableHighAccuracy: false, maximumAge: 30000, timeout: 20000 }
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
     );
     return () => navigator.geolocation.clearWatch(watchId);
   }, [requestGps]);
@@ -261,6 +318,16 @@ export default function App() {
   };
 
   useEffect(() => {
+    const onExpired = () => {
+      setSessionUser(null);
+      setDashboard(null);
+      setMyComplaints([]);
+    };
+    window.addEventListener('civicpulse-auth-expired', onExpired);
+    return () => window.removeEventListener('civicpulse-auth-expired', onExpired);
+  }, []);
+
+  useEffect(() => {
     if (!sessionUser || sessionUser.role !== 'citizen') return;
     const id = setInterval(() => {
       fetchMyNotifications().then((notifData) => {
@@ -270,6 +337,15 @@ export default function App() {
     }, 15000);
     return () => clearInterval(id);
   }, [sessionUser]);
+
+  // Keep Admin dashboard synced automatically when citizens submit reports
+  useEffect(() => {
+    if (!sessionUser || sessionUser.role !== 'admin') return;
+    const id = setInterval(() => {
+      loadAdminDashboard();
+    }, 10000);
+    return () => clearInterval(id);
+  }, [sessionUser, loadAdminDashboard]);
 
   if (!authChecked) {
     return (
@@ -313,6 +389,14 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={loadAdminDashboard}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Refresh
+              </button>
+              <button
+                type="button"
                 disabled={resetting}
                 onClick={handleClearData}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
@@ -338,6 +422,8 @@ export default function App() {
             liveGps={liveGps}
             onRefresh={loadAdminDashboard}
             onInspectComplaint={(id) => setAdminInspectId(id)}
+            onLiveLocationFound={applyLiveLocation}
+            onLiveLocationError={handleLiveLocationError}
           />
         </main>
 
@@ -462,6 +548,8 @@ export default function App() {
             gpsErrorReason={gpsErrorReason}
             gpsRefreshTick={gpsRefreshTick}
             onRequestGps={requestGps}
+            onLiveLocationFound={applyLiveLocation}
+            onLiveLocationError={handleLiveLocationError}
             onSubmitted={() => loadMyHistory()}
             onTrackId={openCitizenTrackerFor}
           />

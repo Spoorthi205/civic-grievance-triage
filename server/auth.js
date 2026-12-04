@@ -6,13 +6,46 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
 const USERS_PATH = path.join(DATA_DIR, 'users.json');
+const SESSIONS_PATH = path.join(DATA_DIR, 'sessions.json');
 
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '1SJ24CG054@gmail.com').trim().toLowerCase();
 const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || '2006');
 const ADMIN_NAME = process.env.ADMIN_NAME || 'Municipal Admin';
 
-const activeSessions = new Map();
 const SESSION_TTL_MS = 12 * 3600 * 1000;
+
+function loadSessionsFromDisk() {
+  const map = new Map();
+  if (!fs.existsSync(SESSIONS_PATH)) return map;
+  try {
+    const raw = JSON.parse(fs.readFileSync(SESSIONS_PATH, 'utf-8'));
+    const now = Date.now();
+    for (const [token, val] of Object.entries(raw || {})) {
+      if (val && val.user && Number(val.expiresAt) > now) {
+        map.set(token, val);
+      }
+    }
+  } catch {
+    // Start fresh if unreadable
+  }
+  return map;
+}
+
+function saveSessionsToDisk(map) {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  const obj = {};
+  const now = Date.now();
+  for (const [token, val] of map.entries()) {
+    if (val && val.expiresAt > now) {
+      obj[token] = val;
+    }
+  }
+  fs.writeFileSync(SESSIONS_PATH, JSON.stringify(obj, null, 2), 'utf-8');
+}
+
+const activeSessions = loadSessionsFromDisk();
 
 function loadUsers() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -123,22 +156,33 @@ export function createSession(user) {
   const token = crypto.randomBytes(32).toString('hex');
   const expiresAt = Date.now() + SESSION_TTL_MS;
   activeSessions.set(token, { user, expiresAt });
+  saveSessionsToDisk(activeSessions);
   return { token, user, expiresAt };
 }
 
 export function getSession(token) {
   if (!token) return null;
-  const session = activeSessions.get(token);
+  let session = activeSessions.get(token);
+  if (!session) {
+    // Reload from disk in case another worker updated it
+    const disk = loadSessionsFromDisk();
+    session = disk.get(token) || null;
+    if (session) activeSessions.set(token, session);
+  }
   if (!session) return null;
   if (Date.now() > session.expiresAt) {
     activeSessions.delete(token);
+    saveSessionsToDisk(activeSessions);
     return null;
   }
   return session;
 }
 
 export function revokeSession(token) {
-  if (token) activeSessions.delete(token);
+  if (token) {
+    activeSessions.delete(token);
+    saveSessionsToDisk(activeSessions);
+  }
 }
 
 export function extractBearerToken(req) {
