@@ -1,0 +1,21 @@
+{
+  "nextUserSeq": 3,
+  "users": [
+    {
+      "id": "USR-1",
+      "name": "niyatiii",
+      "email": "niyatikashyapa@gmail.com",
+      "role": "citizen",
+      "passwordHash": "d4abf5375275635bdcd6d972027f7df3:2c4245e6bbee17f4f832ef345f8b07e52d125c27a4f46fdbdc328d61fe21dd2b366a8e394585f7f18122dcf8045b68ac0a80fecbcc329f26673d031c12d0a962",
+      "createdAt": "2026-12-04T08:00:07.505Z"
+    },
+    {
+      "id": "USR-2",
+      "name": "apeksha",
+      "email": "apeksha@gmail.com",
+      "role": "citizen",
+      "passwordHash": "a409a9362affda326b6fd83facf97671:69b95e09904220cd164d64d3f85615972a8d13c9f06b277e37629861048cfc49277ad367513f8379d6e20f2319355b67fb8dc6d92989e909b7a8853c32cca705",
+      "createdAt": "2026-12-04T08:56:59.740Z"
+    }
+  ]
+}

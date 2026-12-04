@@ -1,0 +1,474 @@
+{
+  "nextComplaintSeq": 1005,
+  "nextHotspotSeq": 105,
+  "virtualClockOffsetHours": 0,
+  "lastCheckedAt": "2026-12-04T07:27:50.150Z",
+  "complaints": [
+    {
+      "id": "GRV-2026-1001",
+      "submittedByUserId": "USR-1",
+      "submittedByEmail": "spoorthi3215@gmail.com",
+      "citizenName": "spoorthi",
+      "citizenPhone": "1234567890",
+      "title": "demo",
+      "description": "trial run",
+      "originalLanguage": "en",
+      "wasTranslated": false,
+      "originalTitle": null,
+      "originalDescription": null,
+      "address": "Good Shepherd Church, Shivanahalli main road, Akash Ward, Bengaluru, Karnataka, 560064",
+      "lat": 13.093453,
+      "lng": 77.602087,
+      "photoUrl": "/uploads/grievance-1796369501417-983104.jpg",
+      "voiceUrl": null,
+      "photoCheck": {
+        "verdict": "matched",
+        "confidence": 76,
+        "detectedSubject": "612x408 on-site scene (clear scene texture)",
+        "reason": "Photo passes visual integrity and scene checks for Roads & Bridges.",
+        "method": "Visual Signal Check"
+      },
+      "category": "Roads & Bridges",
+      "department": "BBMP Road Infrastructure Dept",
+      "assignedUnit": "Pothole & Structural Repair Squad",
+      "assignedOfficer": "Executive Engineer (Roads)",
+      "urgency": "Low",
+      "urgencyScore": 30,
+      "baseScore": 30,
+      "slaHours": 168,
+      "status": "Triaged",
+      "hotspotId": "HS-101",
+      "isDuplicate": false,
+      "duplicateOfId": null,
+      "escalated": false,
+      "triageReasons": [
+        "Standard roads & bridges maintenance issue",
+        "Photo matches complaint context"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        },
+        {
+          "label": "Verified photo evidence",
+          "points": 6,
+          "kind": "evidence"
+        }
+      ],
+      "aiSource": "Automated Triage",
+      "createdAt": "2026-12-04T07:31:41.434Z",
+      "slaDeadline": "2026-12-11T07:31:41.434Z",
+      "timeline": [
+        {
+          "step": "Submitted",
+          "at": "2026-12-04T07:31:41.434Z",
+          "actor": "spoorthi",
+          "note": "Complaint filed with location pin, photo evidence."
+        },
+        {
+          "step": "Photo Verified",
+          "at": "2026-12-04T07:31:42.234Z",
+          "actor": "Visual Signal Check",
+          "note": "Photo passes visual integrity and scene checks for Roads & Bridges."
+        },
+        {
+          "step": "Triaged & Routed",
+          "at": "2026-12-04T07:31:42.434Z",
+          "actor": "Automated Triage",
+          "note": "Classified as Roads & Bridges (Low: 30/100). Routed to BBMP Road Infrastructure Dept."
+        }
+      ]
+    },
+    {
+      "id": "GRV-2026-1002",
+      "submittedByUserId": "USR-1",
+      "submittedByEmail": "niyatikashyapa@gmail.com",
+      "citizenName": "niyatiii",
+      "citizenPhone": "2345678901",
+      "title": "demooo",
+      "description": "trial number 2",
+      "originalLanguage": "en",
+      "wasTranslated": false,
+      "originalTitle": null,
+      "originalDescription": null,
+      "address": "Jakkur Road, Akash Ward, Bengaluru, Karnataka, 560064",
+      "lat": 13.095456,
+      "lng": 77.600443,
+      "photoUrl": "/uploads/grievance-1796371592226-249336.jpg",
+      "voiceUrl": null,
+      "photoCheck": {
+        "verdict": "matched",
+        "confidence": 76,
+        "detectedSubject": "387x516 on-site scene (clear scene texture)",
+        "reason": "Photo passes visual integrity and scene checks for Roads & Bridges.",
+        "method": "Visual Signal Check"
+      },
+      "category": "Roads & Bridges",
+      "department": "BBMP Road Infrastructure Dept",
+      "assignedUnit": "Pothole & Structural Repair Squad",
+      "assignedOfficer": "Executive Engineer (Roads)",
+      "urgency": "Low",
+      "urgencyScore": 30,
+      "baseScore": 30,
+      "slaHours": 168,
+      "status": "Triaged",
+      "hotspotId": "HS-102",
+      "isDuplicate": false,
+      "duplicateOfId": null,
+      "escalated": false,
+      "triageReasons": [
+        "Standard roads & bridges maintenance issue",
+        "Photo matches complaint context"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        },
+        {
+          "label": "Verified photo evidence",
+          "points": 6,
+          "kind": "evidence"
+        }
+      ],
+      "aiSource": "Automated Triage",
+      "createdAt": "2026-12-04T08:06:32.245Z",
+      "slaDeadline": "2026-12-11T08:06:32.245Z",
+      "timeline": [
+        {
+          "step": "Submitted",
+          "at": "2026-12-04T08:06:32.245Z",
+          "actor": "niyatiii",
+          "note": "Complaint filed with location pin, photo evidence."
+        },
+        {
+          "step": "Photo Verified",
+          "at": "2026-12-04T08:06:33.045Z",
+          "actor": "Visual Signal Check",
+          "note": "Photo passes visual integrity and scene checks for Roads & Bridges."
+        },
+        {
+          "step": "Triaged & Routed",
+          "at": "2026-12-04T08:06:33.245Z",
+          "actor": "Automated Triage",
+          "note": "Classified as Roads & Bridges (Low: 30/100). Routed to BBMP Road Infrastructure Dept."
+        }
+      ]
+    },
+    {
+      "id": "GRV-2026-1003",
+      "submittedByUserId": "USR-2",
+      "submittedByEmail": "apeksha@gmail.com",
+      "citizenName": "apeksha",
+      "citizenPhone": "2345678901",
+      "title": "Garbage is spread on the road, fix it",
+      "description": "Garbage is spread on the road, fix it",
+      "originalLanguage": "kn",
+      "wasTranslated": true,
+      "originalTitle": "Garbage is spread on the road, fix it",
+      "originalDescription": "ಕಸ ರಸ್ತೆ ಮೇಲೆ ಹರಡಿದೆ ಅದನ್ನು ಸರಿಪಡಿಸಿ",
+      "address": "Raitarasante Yelahanka, Jakkur Road, Surabhi Layout, Yelahanka taluku, Karnataka, 560064",
+      "lat": 13.09777,
+      "lng": 77.59907,
+      "photoUrl": null,
+      "voiceUrl": "/uploads/voice-1796374913292-55584.wav",
+      "photoCheck": null,
+      "category": "Roads & Bridges",
+      "department": "BBMP Road Infrastructure Dept",
+      "assignedUnit": "Pothole & Structural Repair Squad",
+      "assignedOfficer": "Executive Engineer (Roads)",
+      "urgency": "Low",
+      "urgencyScore": 24,
+      "baseScore": 24,
+      "slaHours": 168,
+      "status": "Triaged",
+      "hotspotId": "HS-103",
+      "isDuplicate": false,
+      "duplicateOfId": null,
+      "escalated": false,
+      "triageReasons": [
+        "Standard roads & bridges maintenance issue"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        }
+      ],
+      "aiSource": "Automated Triage",
+      "createdAt": "2026-12-04T09:01:55.081Z",
+      "slaDeadline": "2026-12-11T09:01:55.081Z",
+      "timeline": [
+        {
+          "step": "Submitted",
+          "at": "2026-12-04T09:01:55.081Z",
+          "actor": "apeksha",
+          "note": "Complaint filed with location pin, voice recording."
+        },
+        {
+          "step": "Translated (Kannada → English)",
+          "at": "2026-12-04T09:01:55.581Z",
+          "actor": "Language Translator",
+          "note": "Translated from Kannada for automated department routing."
+        },
+        {
+          "step": "Triaged & Routed",
+          "at": "2026-12-04T09:01:56.081Z",
+          "actor": "Automated Triage",
+          "note": "Classified as Roads & Bridges (Low: 24/100). Routed to BBMP Road Infrastructure Dept."
+        }
+      ]
+    },
+    {
+      "id": "GRV-2026-1004",
+      "submittedByUserId": "USR-2",
+      "submittedByEmail": "apeksha@gmail.com",
+      "citizenName": "apeksha",
+      "citizenPhone": "2345556678",
+      "title": "Electricity has gone off after rain, come and check.",
+      "description": "Electricity has gone off after rain, come and check.",
+      "originalLanguage": "hi",
+      "wasTranslated": true,
+      "originalTitle": "Electricity has gone off after rain, come and check.",
+      "originalDescription": "बारिश आने के बाद बिजली बंद हो गई है आकर चेक करें",
+      "address": "CBIT, SH99, Mallasandra, Karnataka, 563103",
+      "lat": 13.197057,
+      "lng": 78.152928,
+      "photoUrl": null,
+      "voiceUrl": "/uploads/voice-1796391999584-304448.wav",
+      "photoCheck": null,
+      "category": "Electricity & Streetlights",
+      "department": "BESCOM Power & Lighting Dept",
+      "assignedUnit": "Grid Hazard & Streetlight Cell",
+      "assignedOfficer": "Asst. Exec. Engineer (Grid Safety)",
+      "urgency": "Low",
+      "urgencyScore": 24,
+      "baseScore": 24,
+      "slaHours": 168,
+      "status": "Triaged",
+      "hotspotId": "HS-104",
+      "isDuplicate": false,
+      "duplicateOfId": null,
+      "escalated": false,
+      "triageReasons": [
+        "Standard electricity & streetlights maintenance issue"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        }
+      ],
+      "aiSource": "Automated Triage",
+      "createdAt": "2026-12-04T13:46:42.280Z",
+      "slaDeadline": "2026-12-11T13:46:42.280Z",
+      "timeline": [
+        {
+          "step": "Submitted",
+          "at": "2026-12-04T13:46:42.280Z",
+          "actor": "apeksha",
+          "note": "Complaint filed with location pin, voice recording."
+        },
+        {
+          "step": "Translated (Hindi → English)",
+          "at": "2026-12-04T13:46:42.780Z",
+          "actor": "Language Translator",
+          "note": "Translated from Hindi for automated department routing."
+        },
+        {
+          "step": "Triaged & Routed",
+          "at": "2026-12-04T13:46:43.280Z",
+          "actor": "Automated Triage",
+          "note": "Classified as Electricity & Streetlights (Low: 24/100). Routed to BESCOM Power & Lighting Dept."
+        }
+      ]
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "HS-101",
+      "title": "demo",
+      "summary": "trial run",
+      "address": "Good Shepherd Church, Shivanahalli main road, Akash Ward, Bengaluru, Karnataka, 560064",
+      "lat": 13.093453,
+      "lng": 77.602087,
+      "category": "Roads & Bridges",
+      "department": "BBMP Road Infrastructure Dept",
+      "assignedUnit": "Pothole & Structural Repair Squad",
+      "assignedOfficer": "Executive Engineer (Roads)",
+      "urgency": "Low",
+      "urgencyScore": 30,
+      "baseScore": 30,
+      "slaHours": 168,
+      "status": "Triaged",
+      "reportCount": 1,
+      "complaintIds": [
+        "GRV-2026-1001"
+      ],
+      "triageReasons": [
+        "Standard roads & bridges maintenance issue",
+        "Photo matches complaint context"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        },
+        {
+          "label": "Verified photo evidence",
+          "points": 6,
+          "kind": "evidence"
+        }
+      ],
+      "escalated": false,
+      "escalatedAt": null,
+      "escalatedTo": null,
+      "escalationReason": null,
+      "createdAt": "2026-12-04T07:31:41.434Z",
+      "slaDeadline": "2026-12-11T07:31:41.434Z",
+      "updatedAt": "2026-12-04T07:31:41.434Z"
+    },
+    {
+      "id": "HS-102",
+      "title": "demooo",
+      "summary": "trial number 2",
+      "address": "Jakkur Road, Akash Ward, Bengaluru, Karnataka, 560064",
+      "lat": 13.095456,
+      "lng": 77.600443,
+      "category": "Roads & Bridges",
+      "department": "BBMP Road Infrastructure Dept",
+      "assignedUnit": "Pothole & Structural Repair Squad",
+      "assignedOfficer": "Executive Engineer (Roads)",
+      "urgency": "Low",
+      "urgencyScore": 30,
+      "baseScore": 30,
+      "slaHours": 168,
+      "status": "Triaged",
+      "reportCount": 1,
+      "complaintIds": [
+        "GRV-2026-1002"
+      ],
+      "triageReasons": [
+        "Standard roads & bridges maintenance issue",
+        "Photo matches complaint context"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        },
+        {
+          "label": "Verified photo evidence",
+          "points": 6,
+          "kind": "evidence"
+        }
+      ],
+      "escalated": false,
+      "escalatedAt": null,
+      "escalatedTo": null,
+      "escalationReason": null,
+      "createdAt": "2026-12-04T08:06:32.245Z",
+      "slaDeadline": "2026-12-11T08:06:32.245Z",
+      "updatedAt": "2026-12-04T08:06:32.245Z"
+    },
+    {
+      "id": "HS-103",
+      "title": "Garbage is spread on the road, fix it",
+      "summary": "Garbage is spread on the road, fix it",
+      "address": "Raitarasante Yelahanka, Jakkur Road, Surabhi Layout, Yelahanka taluku, Karnataka, 560064",
+      "lat": 13.09777,
+      "lng": 77.59907,
+      "category": "Roads & Bridges",
+      "department": "BBMP Road Infrastructure Dept",
+      "assignedUnit": "Pothole & Structural Repair Squad",
+      "assignedOfficer": "Executive Engineer (Roads)",
+      "urgency": "Low",
+      "urgencyScore": 24,
+      "baseScore": 24,
+      "slaHours": 168,
+      "status": "Triaged",
+      "reportCount": 1,
+      "complaintIds": [
+        "GRV-2026-1003"
+      ],
+      "triageReasons": [
+        "Standard roads & bridges maintenance issue"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        }
+      ],
+      "escalated": false,
+      "escalatedAt": null,
+      "escalatedTo": null,
+      "escalationReason": null,
+      "createdAt": "2026-12-04T09:01:55.081Z",
+      "slaDeadline": "2026-12-11T09:01:55.081Z",
+      "updatedAt": "2026-12-04T09:01:55.081Z"
+    },
+    {
+      "id": "HS-104",
+      "title": "Electricity has gone off after rain, come and check.",
+      "summary": "Electricity has gone off after rain, come and check.",
+      "address": "CBIT, SH99, Mallasandra, Karnataka, 563103",
+      "lat": 13.197057,
+      "lng": 78.152928,
+      "category": "Electricity & Streetlights",
+      "department": "BESCOM Power & Lighting Dept",
+      "assignedUnit": "Grid Hazard & Streetlight Cell",
+      "assignedOfficer": "Asst. Exec. Engineer (Grid Safety)",
+      "urgency": "Low",
+      "urgencyScore": 24,
+      "baseScore": 24,
+      "slaHours": 168,
+      "status": "Triaged",
+      "reportCount": 1,
+      "complaintIds": [
+        "GRV-2026-1004"
+      ],
+      "triageReasons": [
+        "Standard electricity & streetlights maintenance issue"
+      ],
+      "scoreBreakdown": [
+        {
+          "label": "Base civic triage score",
+          "points": 24,
+          "kind": "base"
+        }
+      ],
+      "escalated": false,
+      "escalatedAt": null,
+      "escalatedTo": null,
+      "escalationReason": null,
+      "createdAt": "2026-12-04T13:46:42.280Z",
+      "slaDeadline": "2026-12-11T13:46:42.280Z",
+      "updatedAt": "2026-12-04T13:46:42.280Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "NTF-1",
+      "userId": "USR-2",
+      "email": "apeksha@gmail.com",
+      "complaintId": "GRV-2026-1004",
+      "hotspotId": "HS-104",
+      "type": "routed",
+      "title": "Grievance Routed: GRV-2026-1004",
+      "message": "Assigned to BESCOM Power & Lighting Dept at Low priority (24/100).",
+      "read": false,
+      "channel": "in-app",
+      "createdAt": "2026-12-04T13:46:42.280Z"
+    }
+  ],
+  "nextNotificationSeq": 2
+}
